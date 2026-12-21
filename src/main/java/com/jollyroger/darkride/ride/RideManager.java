@@ -172,7 +172,7 @@ public final class RideManager {
 	}
 
 	static String debugPos() {
-		return CARS.isEmpty() ? "-" : CARS.get(0).position().toString();
+		return CARS.isEmpty() ? "-" : CARS.get(0).debugState();
 	}
 
 	public static int count() {

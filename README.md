@@ -7,10 +7,11 @@ It works alongside Axiom, so you can copy and paste whole track sections.
 ## Install
 
 1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
-   **darkride-coasters-jar** under *Artifacts*. Unzip it to get `darkride-coasters-0.4.0.jar`.
+   **darkride-coasters-jar** under *Artifacts*. Unzip it to get `darkride-coasters-0.5.0.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
 3. Launch the Fabric 26.4.1 profile. Everything is in the **Darkride Coasters** creative tab.
-   The first item there is the **Dreamineer Chest**: place it and open it to get the wrench and a stack of every block.
+   The first item there is the **Dreamineer Chest**: place it and open it to get one of every item in the mod
+   (track pieces and cart models come in two bundles inside).
    `/darkride kit [players]` gives one too (handy in survival or on a server).
 
 On a server, the server and every player need the mod.
@@ -58,6 +59,7 @@ Every ride block is invisible, has no collision and only shows while you hold th
 | Gravity Block | Coaster physics on: faster downhill, slower uphill | - | - |
 | Loop Block | Vertical loop. The car goes up and over in a circle, then carries on from the block beside the entrance (1 block to the right by default), so continue your track from there. Give it room: the loop is twice the radius tall. | Radius 3 to 10 | `/darkride set loop 5 1` (radius, sideways shift: + right, - left) |
 | Ride Activator | Not part of the path. Walking into it (or a redstone pulse) starts a ride from the nearest station for you and everyone standing on it. | Sneak-click shows which station it starts | - |
+| Exit Station | Riders get off here and the car disappears. | - | - |
 | Ride Gate | Not part of the path. An invisible wall that opens while a car waits at the nearest station. | - | - |
 | Station Block | Boarding, start and finish. Clicking it (without the wrench) boards. | Cart model | `/darkride set cart darkride:cart/mine_train`, `set wait 5` (boarding time), `set seats 2`, `set soundtrack <sound id>`, `set camera false`, `set despawn 60` (or `never`), `set mode unload` / `set mode load` |
 

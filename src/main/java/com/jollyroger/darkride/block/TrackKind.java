@@ -21,7 +21,9 @@ public enum TrackKind {
 	/** Turns gravity mode on: the car speeds up going down and slows going up. */
 	GRAVITY("gravity_track"),
 	/** Vertical loop: the car goes up and over in a circle, then carries on from the block beside the entrance. */
-	LOOP("loop_track");
+	LOOP("loop_track"),
+	/** Exit station: riders get off here and the car disappears. */
+	EXIT("exit_station");
 
 	public final String id;
 

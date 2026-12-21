@@ -102,6 +102,7 @@ public class TrackBlockEntity extends BlockEntity {
 			case SPEED -> "Speed block: " + fmt(speed) + " blocks/sec";
 			case LIFT -> "Lift block: climbs at " + fmt(speed) + " blocks/sec";
 			case GRAVITY -> "Gravity block: coaster physics on";
+			case EXIT -> "Exit station: riders get off and the car disappears";
 			case LOOP -> "Loop block: radius " + fmt(loopRadius) + ", exits " + Math.abs(loopShift) + " block(s) to the "
 					+ (loopShift >= 0 ? "right" : "left");
 			case STOP -> "Stop block: waits " + fmt(waitSeconds) + "s";

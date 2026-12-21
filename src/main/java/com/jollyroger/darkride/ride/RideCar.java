@@ -378,6 +378,11 @@ public class RideCar {
 						return;
 					}
 				}
+				case EXIT -> {
+					// Exit station: riders get off and the car disappears.
+					end();
+					return;
+				}
 				case STATION -> {
 					if (stepsTaken > 1) {
 						unloadRiders();
@@ -467,21 +472,51 @@ public class RideCar {
 		return new Vec3(p.getX() + 0.5, p.getY() + SEAT_HEIGHT + lift, p.getZ() + 0.5);
 	}
 
+	/** Recent path positions. Averaging them rounds off corners and turns stair-step diagonals into smooth lines. */
+	private final Deque<Vec3> trail = new ArrayDeque<>();
+	private static final int TRAIL = 6;
+
 	private void moveEntities() {
 		if (looping) {
 			Vec3 p = loopSeat(loopTheta);
+			resetTrail(p);
 			vehicle.setPos(p.x, p.y, p.z);
 			return;
 		}
-		Vec3 a = seatPos(from);
-		Vec3 b = seatPos(to);
-		Vec3 p = a.lerp(b, t);
-		vehicle.setPos(p.x, p.y, p.z);
+		Vec3 raw = seatPos(from).lerp(seatPos(to), t);
+		trail.addLast(raw);
+		while (trail.size() > TRAIL) {
+			trail.removeFirst();
+		}
+		double x = 0, y = 0, z = 0;
+		for (Vec3 v : trail) {
+			x += v.x;
+			y += v.y;
+			z += v.z;
+		}
+		int n = trail.size();
+		vehicle.setPos(x / n, y / n, z / n);
+	}
+
+	private void resetTrail(Vec3 p) {
+		trail.clear();
+		trail.addLast(p);
+	}
+
+	/** Direction of travel, averaged over the last few ticks so zig-zag diagonals don't make the cart wobble. */
+	private Vec3 smoothedDirection() {
+		if (trail.size() >= 2) {
+			Vec3 d = trail.peekLast().subtract(trail.peekFirst());
+			if (d.x * d.x + d.z * d.z > 0.04 || Math.abs(d.y) > 0.2) {
+				return d;
+			}
+		}
+		return seatPos(to).subtract(seatPos(from));
 	}
 
 	private float travelYaw() {
-		Vec3 d = segmentVector();
-		if (d.x == 0 && d.z == 0) {
+		Vec3 d = smoothedDirection();
+		if (Math.abs(d.x) < 1e-6 && Math.abs(d.z) < 1e-6) {
 			return yaw;
 		}
 		return (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
@@ -515,7 +550,7 @@ public class RideCar {
 		if (looping) {
 			pitch = (float) (-loopTheta * Mth.RAD_TO_DEG);
 		} else {
-			Vec3 d = seatPos(to).subtract(seatPos(from));
+			Vec3 d = smoothedDirection();
 			double h = Math.sqrt(d.x * d.x + d.z * d.z);
 			float targetPitch = boarding || d.lengthSqr() == 0 ? 0 : (float) (-Mth.atan2(d.y, h == 0 ? 1e-6 : h) * Mth.RAD_TO_DEG);
 			pitch += Math.clamp(Mth.wrapDegrees(targetPitch - pitch), -8f, 8f);
@@ -536,7 +571,7 @@ public class RideCar {
 		if (model != null) {
 			model.setYRot(yaw);
 			// Tilt (hills and loops) goes through the display's transformation, which allows going upside down.
-			float tilt = -pitch;
+			float tilt = pitch;
 			if (Math.abs(Mth.wrapDegrees(tilt - sentTilt)) > 0.5f) {
 				sentTilt = tilt;
 				double a = Math.toRadians(tilt);
@@ -641,6 +676,7 @@ public class RideCar {
 		if (state.hasProperty(FacingTrackBlock.FACING)) {
 			lastStep = state.getValue(FacingTrackBlock.FACING).getUnitVec3i();
 		}
+		trail.clear();
 		moveEntities();
 		RideManager.setGates(level, station, true);
 		if (debug) {
@@ -669,6 +705,11 @@ public class RideCar {
 			vehicle.ejectPassengers();
 			vehicle.discard();
 		}
+	}
+
+	String debugState() {
+		Vec3 p = position();
+		return String.format("pos=(%.2f, %.2f, %.2f) yaw=%.1f pitch=%.1f", p.x, p.y, p.z, yaw, pitch);
 	}
 
 	public Vec3 position() {

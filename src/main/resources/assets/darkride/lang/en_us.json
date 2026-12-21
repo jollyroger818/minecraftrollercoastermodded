@@ -5,6 +5,7 @@
   "block.darkride.direction_track": "Direction Block",
   "block.darkride.escalator": "Escalator (Up)",
   "block.darkride.escalator_down": "Escalator (Down)",
+  "block.darkride.exit_station": "Exit Station",
   "block.darkride.gravity_track": "Gravity Block",
   "block.darkride.lift_track": "Lift Hill Block",
   "block.darkride.loop_track": "Loop Block",

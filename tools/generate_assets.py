@@ -112,6 +112,13 @@ def track_icons():
     d.ellipse([3, 2, 12, 11], outline=W, width=2)
     d.line([1, 14, 14, 14], fill=W, width=2)
     icons["loop_track"] = img
+
+    img, d = icon_base((80, 20, 60, 255), (240, 90, 200, 255))
+    d.rectangle([3, 3, 9, 12], outline=W)
+    d.polygon([(9, 7), (14, 7.5), (9, 8)], fill=W)
+    d.line([6, 7, 13, 7], fill=W)
+    d.polygon([(11, 5), (14, 7.5), (11, 10)], fill=W)
+    icons["exit_station"] = img
     return icons
 
 
@@ -162,7 +169,8 @@ def belt_texture(frames=16):
 
 
 def curve_belt_texture(right, frames=16):
-    """Belt that sweeps round a corner: right turns circle the bottom-right (south-east) corner, left the bottom-left."""
+    """Belt that sweeps round a corner, matching the straight belt: grey edges along both sides of the belt and a
+    dark stripe every 4 pixels, moving 1 pixel per frame. Right turns circle the south-east corner, left the south-west."""
     img = Image.new("RGBA", (16, 16 * frames))
     cx = 16 if right else 0
     for f in range(frames):
@@ -170,12 +178,13 @@ def curve_belt_texture(right, frames=16):
             for x in range(16):
                 dx, dy = x + 0.5 - cx, y + 0.5 - 16
                 r = math.hypot(dx, dy)
-                ang = math.degrees(math.atan2(dy, dx))
-                ang = ang - f * (90 / frames) * 2 if right else ang + f * (90 / frames) * 2
-                stripe = int(math.floor(ang / 11.25)) % 4 == 0
-                if r > 15:
+                ang = math.atan2(dy, dx)
+                # distance travelled along the belt (at mid radius 8), increasing in the direction of flow
+                along = (ang - math.pi) * 8 if right else -ang * 8
+                pos = (along - f) % 4
+                if r < 2 or r >= 14:
                     c = (150, 150, 155)
-                elif stripe:
+                elif pos < 1:
                     c = (35, 35, 38)
                 else:
                     c = (60, 60, 64)
@@ -184,15 +193,15 @@ def curve_belt_texture(right, frames=16):
 
 
 def escalator_textures(down=False, frames=8):
-    """Animated grooved steps; the grooves and yellow step edge scroll along the stairs."""
+    """Animated grooved steps; the step edges scroll along the stairs (toward the high side for up)."""
     top = Image.new("RGBA", (16, 16 * frames))
     for f in range(frames):
-        shift = (-f if down else f) * 2
+        shift = (f if down else -f) * 2
         for y in range(16):
             for x in range(16):
-                yy = (y + shift) % 16
-                c = (170, 170, 175) if x % 2 == 0 else (110, 110, 115)
-                if yy in (0, 8):
+                xx = (x + shift) % 16
+                c = (170, 170, 175) if y % 2 == 0 else (110, 110, 115)
+                if xx in (0, 8):
                     c = (230, 200, 40)
                 top.putpixel((x, y + 16 * f), c + (255,))
     side = plain((120, 122, 128), 5, 3)
@@ -490,7 +499,7 @@ def decor_slope(style):
 # --------------------------------------------------------------------------- main
 
 TRACK_KINDS = ["track", "direction_track", "speed_track", "rotation_track", "stop_track",
-               "station_track", "trigger_track", "lift_track", "gravity_track", "loop_track"]
+               "station_track", "trigger_track", "lift_track", "gravity_track", "loop_track", "exit_station"]
 HORIZONTAL_Y = {"north": 0, "east": 90, "south": 180, "west": 270}
 
 
@@ -524,7 +533,7 @@ def main():
     names = {"track": "Ride Path", "direction_track": "Direction Block", "speed_track": "Speed Block",
              "rotation_track": "Rotation Block", "stop_track": "Stop Block", "station_track": "Station Block",
              "trigger_track": "Scene Trigger Block", "lift_track": "Lift Hill Block", "gravity_track": "Gravity Block",
-             "ride_activator": "Ride Activator", "ride_gate": "Ride Gate", "loop_track": "Loop Block"}
+             "ride_activator": "Ride Activator", "ride_gate": "Ride Gate", "loop_track": "Loop Block", "exit_station": "Exit Station"}
     for k, v in names.items():
         lang[f"block.darkride.{k}"] = v
 
@@ -620,6 +629,41 @@ def main():
         item_def(f"cart/{name}", f"{NS}:item/cart/{name}")
         with open(os.path.join(bb_dir, f"{name}.bbmodel"), "w") as f:
             json.dump(bbmodel(name, img), f, indent=1)
+
+    # Dreamineer Chest (item look only; it places a normal chest full of the mod's items)
+    dpal = ["#2a1050", "#4a1f8a", "#6b35c0", "#9a6ae8", "#d4af37", "#f5d76e", "#fff3b0", "#ffffff",
+            "#1a0a30", "#7a2fd0", "#40e0ff", "#a0f6ff", "#ff7ad9", "#ffc2ee", "#3a3a3a", "#000000"]
+    dimg = palette_texture(dpal)
+    # sprinkle sparkles on the purple cells
+    for (sx, sy) in ((1, 1), (6, 2), (9, 5), (13, 1), (2, 6)):
+        dimg.putpixel((sx, sy), hexc("#ffffff"))
+    save_png(dimg, "textures/item/dreamineer_chest.png")
+    def dbox(frm, to, color):
+        return {"from": frm, "to": to, "faces": faces_for(color)}
+    write_json("models/item/dreamineer_chest.json", {
+        "textures": {"0": f"{NS}:item/dreamineer_chest", "particle": f"{NS}:item/dreamineer_chest"},
+        "elements": [
+            dbox([1, 0, 1], [15, 10, 15], 2),
+            dbox([0.75, 9, 0.75], [15.25, 10.5, 15.25], 4),
+            dbox([1, 10.5, 1], [15, 14, 15], 1),
+            dbox([2, 14, 2], [14, 15, 14], 3),
+            dbox([0.75, 0, 0.75], [2.25, 14, 2.25], 4),
+            dbox([13.75, 0, 0.75], [15.25, 14, 2.25], 4),
+            dbox([0.75, 0, 13.75], [2.25, 14, 15.25], 4),
+            dbox([13.75, 0, 13.75], [15.25, 14, 15.25], 4),
+            dbox([7, 7, 0.5], [9, 11, 1], 5),
+            dbox([7.5, 15, 7.5], [8.5, 17, 8.5], 10),
+            dbox([6.5, 15.5, 7.75], [9.5, 16.5, 8.25], 11),
+        ],
+        "display": {
+            "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625]},
+            "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.25, 0.25, 0.25]},
+            "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.5, 0.5, 0.5]},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]},
+            "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 0, 0], "scale": [0.4, 0.4, 0.4]},
+        },
+    })
+    item_def("dreamineer_chest", f"{NS}:item/dreamineer_chest")
 
     write_json("lang/en_us.json", dict(sorted(lang.items())))
 

@@ -7,7 +7,7 @@ It works alongside Axiom, so you can copy and paste whole track sections.
 ## Install
 
 1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
-   **darkride-coasters-jar** under *Artifacts*. Unzip it to get `darkride-coasters-0.2.0.jar`.
+   **darkride-coasters-jar** under *Artifacts*. Unzip it to get `darkride-coasters-0.3.0.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
 3. Launch the Fabric 26.4.1 profile. Everything is in the **Darkride Coasters** creative tab.
    The first item there is the **Dreamineer Chest**: place it and open it to get the wrench and a stack of every block.
@@ -24,12 +24,21 @@ On a server, the server and every player need the mod.
 4. Swap some path blocks for control blocks (see below), for example a **Speed Block**.
 5. To ride, either:
    - right-click the station with anything but the wrench (it has a thin clickable pad at the bottom), or
-   - walk into a **Ride Activator**. Place it right above the station and stepping onto the station starts the ride.
-     It brings a car to the nearest station (within 16 blocks), seats you and everyone standing on the station, and
-     sends them off. It also works from a redstone pulse (button, pressure plate, command block).
+   - set up a queue with a **Ride Activator** and **Ride Gates** (both invisible without the wrench):
+     put the activator in the queue path and a row of gates between the queue and the station. Walking into the
+     activator brings a car to the nearest station (within 16 blocks) and opens the gates. Step onto the station to
+     board; the car leaves after the station's boarding time and the gates close again. A called car waits up to
+     30 seconds. If you're already standing on the station when the activator fires (for example it's placed right
+     above the station), you're seated and leave right away. Redstone pulses also fire the activator.
    Friends who click the same station during boarding join the same car (set seats with `/darkride set seats 2`).
 
-The ride ends when the car gets back to a station, or reaches the end of the path.
+When the car reaches a station, riders get off and the car **stays parked** there for the next riders: step back
+onto the station to ride again. An empty parked car disappears after the station's despawn time
+(`/darkride set despawn 60`, or `/darkride set despawn never`; default 30 seconds). Cars don't survive a server restart.
+
+**Unload and load stations, like a real coaster:** make one station an unload station with `/darkride set mode unload`.
+Riders get off there, and the empty car rolls on to the next station (a normal `load` station), where it parks and
+waits for the next riders. If the path just ends, the car disappears there.
 Riders can't hop off mid-ride (the lap bar is down); `/darkride leave` gets you out.
 
 ## Ride blocks
@@ -48,7 +57,8 @@ Every ride block is invisible, has no collision and only shows while you hold th
 | Lift Hill Block | Chain lift: pulls the car at a steady speed (with chain sounds) until the track tips downhill | 1 to 24 blocks/sec | `/darkride set speed 3` |
 | Gravity Block | Coaster physics on: faster downhill, slower uphill | - | - |
 | Ride Activator | Not part of the path. Walking into it (or a redstone pulse) starts a ride from the nearest station for you and everyone standing on it. | Sneak-click shows which station it starts | - |
-| Station Block | Boarding, start and finish. Clicking it (without the wrench) boards. | Cart model | `/darkride set cart darkride:cart/mine_train`, `set wait 5` (boarding time), `set seats 2`, `set soundtrack <sound id>`, `set camera false` |
+| Ride Gate | Not part of the path. An invisible wall that opens while a car waits at the nearest station. | - | - |
+| Station Block | Boarding, start and finish. Clicking it (without the wrench) boards. | Cart model | `/darkride set cart darkride:cart/mine_train`, `set wait 5` (boarding time), `set seats 2`, `set soundtrack <sound id>`, `set camera false`, `set despawn 60` (or `never`), `set mode unload` / `set mode load` |
 
 Use `/darkride setat <x y z> ...` instead of `set` to change a block by its coordinates (handy in command blocks).
 

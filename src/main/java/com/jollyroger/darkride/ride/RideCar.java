@@ -44,14 +44,15 @@ public class RideCar {
 
 	final UUID id = UUID.randomUUID();
 	final ServerLevel level;
-	final BlockPos station;
+	/** The station the car is parked at, or last left from. */
+	BlockPos station;
 	final String tag;
 	private Entity vehicle;
 	private Entity model;
 	final List<ServerPlayer> riders = new ArrayList<>();
 	/** Logs every block the car reaches (for testing). */
 	public static boolean debug;
-	final int seats;
+	int seats;
 
 	// Path state: the car is between `from` and `to`, `t` of the way along.
 	private BlockPos from;
@@ -67,6 +68,10 @@ public class RideCar {
 	private boolean onLift;
 	private int waitTicks;
 	private boolean boarding = true;
+	private int boardTicks;
+	/** How long a parked, empty car waits before it disappears. -1 = never. */
+	private int despawnTicks;
+	private int idleTicks;
 	private boolean finished;
 	private int liftSoundTimer;
 
@@ -78,8 +83,8 @@ public class RideCar {
 	private Vec3 lookAt;
 	private float turnRate = FOLLOW_TURN_RATE;
 	private boolean rotating;
-	private final boolean cameraFollow;
-	private final String onboardSound;
+	private boolean cameraFollow;
+	private String onboardSound = "";
 
 	RideCar(ServerLevel level, BlockPos station, TrackBlockEntity settings, Direction leaveDirection) {
 		this.level = level;
@@ -87,18 +92,26 @@ public class RideCar {
 		this.tag = "darkride_" + id.toString().substring(0, 8);
 		this.from = this.station;
 		this.to = this.station;
-		this.seats = Math.max(1, settings.seats);
-		this.waitTicks = (int) Math.round(settings.waitSeconds * 20);
-		this.cameraFollow = settings.cameraFollow;
-		this.onboardSound = settings.onboardSound;
+		applyStation(settings);
+		this.waitTicks = boardTicks;
 		this.targetSpeed = 4;
 		this.yaw = leaveDirection.toYRot();
 		this.lastStep = leaveDirection.getUnitVec3i();
 		RideManager.LIVE_TAGS.add(tag);
 		spawnEntities(settings.cartModel);
+		RideManager.setGates(level, this.station, true);
 	}
 
 	private net.minecraft.core.Vec3i lastStep;
+
+	/** Takes seats, boarding time, despawn time, soundtrack and camera setting from a station. */
+	private void applyStation(TrackBlockEntity settings) {
+		this.seats = Math.max(1, settings.seats);
+		this.boardTicks = (int) Math.round(settings.waitSeconds * 20);
+		this.despawnTicks = settings.despawnSeconds < 0 ? -1 : (int) Math.round(settings.despawnSeconds * 20);
+		this.cameraFollow = settings.cameraFollow;
+		this.onboardSound = settings.onboardSound;
+	}
 
 	// ---------------------------------------------------------------- entities
 
@@ -136,6 +149,9 @@ public class RideCar {
 		if (!boarding || riders.size() >= seats || vehicle == null || riders.contains(player)) {
 			return false;
 		}
+		if (riders.isEmpty()) {
+			waitTicks = boardTicks; // boarding time starts when the first rider gets on
+		}
 		riders.add(player);
 		player.startRiding(vehicle, true, true);
 		if (!onboardSound.isEmpty()) {
@@ -149,6 +165,10 @@ public class RideCar {
 		if (boarding) {
 			waitTicks = Math.min(waitTicks, 20);
 		}
+	}
+
+	boolean isBoarding() {
+		return boarding;
 	}
 
 	boolean isBoardingAt(BlockPos pos) {
@@ -199,17 +219,22 @@ public class RideCar {
 			return;
 		}
 
+		if (boarding && riders.isEmpty()) {
+			// A parked car waits at the station for riders, then disappears after the station's despawn time.
+			if (despawnTicks >= 0 && ++idleTicks > despawnTicks) {
+				end();
+			}
+			updateFacing();
+			return;
+		}
 		if (waitTicks > 0) {
 			waitTicks--;
-			if (boarding && riders.isEmpty()) {
-				// Nobody got on: wait until someone does.
-				waitTicks = Math.max(waitTicks, 1);
-			}
 			updateFacing();
 			return;
 		}
 		if (boarding) {
 			boarding = false;
+			RideManager.setGates(level, station, false);
 			BlockPos first = chooseNext(station, lastStep);
 			if (first == null) {
 				for (ServerPlayer p : riders) {
@@ -226,7 +251,7 @@ public class RideCar {
 		updateSpeed();
 		double dist = speed / 20.0;
 		int guard = 0;
-		while (dist > 1e-9 && !finished && waitTicks == 0 && guard++ < 64) {
+		while (dist > 1e-9 && !finished && !boarding && waitTicks == 0 && guard++ < 64) {
 			double len = segmentLength();
 			double remain = (1 - t) * len;
 			if (dist < remain) {
@@ -256,9 +281,7 @@ public class RideCar {
 			}
 			return false;
 		});
-		if (riders.isEmpty() && !boarding) {
-			end();
-		}
+
 	}
 
 	private void updateSpeed() {
@@ -329,8 +352,12 @@ public class RideCar {
 				case DIRECTION -> preferred = state.getValue(FacingTrackBlock.FACING).getUnitVec3i();
 				case STATION -> {
 					if (stepsTaken > 1) {
-						end();
-						return;
+						unloadRiders();
+						if (!be.unload) {
+							parkAt(here, state, be);
+							return;
+						}
+						// Unload station: riders got off; the empty car rolls on to the next (boarding) station.
 					}
 				}
 				default -> {
@@ -478,16 +505,8 @@ public class RideCar {
 		return riders.isEmpty() ? null : riders.get(0);
 	}
 
-	/** Ends the ride: riders get off, the soundtrack stops, the car disappears. */
-	void end() {
-		if (finished) {
-			return;
-		}
-		finished = true;
-		RideManager.LIVE_TAGS.remove(tag);
-		if (debug) {
-			DarkRide.LOGGER.info("[ride {}] ended at {}", tag, from.toShortString());
-		}
+	/** Riders get off here; their soundtrack stops. */
+	private void unloadRiders() {
 		for (ServerPlayer p : riders) {
 			RideManager.markFinished(p);
 			p.stopRiding();
@@ -496,6 +515,50 @@ public class RideCar {
 			}
 		}
 		riders.clear();
+	}
+
+	/** Stops at a boarding station and waits for the next riders. */
+	private void parkAt(BlockPos here, BlockState state, TrackBlockEntity settings) {
+		station = here.immutable();
+		applyStation(settings);
+		from = station;
+		to = station;
+		t = 0;
+		speed = 0;
+		gravity = false;
+		onLift = false;
+		rotateMode = "relative";
+		rotateOffset = 0;
+		rotating = false;
+		recent.clear();
+		stepsTaken = 0;
+		idleTicks = 0;
+		waitTicks = 0;
+		boarding = true;
+		if (state.hasProperty(FacingTrackBlock.FACING)) {
+			lastStep = state.getValue(FacingTrackBlock.FACING).getUnitVec3i();
+		}
+		moveEntities();
+		RideManager.setGates(level, station, true);
+		if (debug) {
+			DarkRide.LOGGER.info("[ride {}] parked at {}", tag, station.toShortString());
+		}
+	}
+
+	/** Ends the ride: riders get off, the soundtrack stops, the car disappears. */
+	void end() {
+		if (finished) {
+			return;
+		}
+		finished = true;
+		RideManager.LIVE_TAGS.remove(tag);
+		if (boarding) {
+			RideManager.setGates(level, station, false);
+		}
+		if (debug) {
+			DarkRide.LOGGER.info("[ride {}] ended at {}", tag, from.toShortString());
+		}
+		unloadRiders();
 		if (model != null) {
 			model.discard();
 		}

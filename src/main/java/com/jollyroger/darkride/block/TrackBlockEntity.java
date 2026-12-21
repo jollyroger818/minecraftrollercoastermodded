@@ -31,6 +31,10 @@ public class TrackBlockEntity extends BlockEntity {
 	public String onboardSound = "";
 	public boolean cameraFollow = true;
 	public int seats = 2;
+	/** Stations: seconds a parked empty car waits before disappearing (-1 = never). */
+	public double despawnSeconds = 30;
+	/** Stations: true = unload only (riders get off, the empty car continues to the next station). */
+	public boolean unload = false;
 
 	public TrackBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.TRACK, pos, state);
@@ -59,6 +63,8 @@ public class TrackBlockEntity extends BlockEntity {
 		out.putString("onboard_sound", onboardSound);
 		out.putBoolean("camera_follow", cameraFollow);
 		out.putInt("seats", seats);
+		out.putDouble("despawn", despawnSeconds);
+		out.putBoolean("unload", unload);
 	}
 
 	@Override
@@ -77,6 +83,8 @@ public class TrackBlockEntity extends BlockEntity {
 		onboardSound = in.getStringOr("onboard_sound", onboardSound);
 		cameraFollow = in.getBooleanOr("camera_follow", cameraFollow);
 		seats = in.getIntOr("seats", seats);
+		despawnSeconds = in.getDoubleOr("despawn", despawnSeconds);
+		unload = in.getBooleanOr("unload", unload);
 	}
 
 	/** A one-line summary shown when you sneak-click with the wrench. */
@@ -91,7 +99,9 @@ public class TrackBlockEntity extends BlockEntity {
 			case ROTATION -> rotateMode.equals("look")
 					? "Rotation block: look at " + lookX + " " + lookY + " " + lookZ + " over " + fmt(rotateSeconds) + "s"
 					: "Rotation block: " + rotateMode + " " + fmt(rotateDegrees) + "° over " + fmt(rotateSeconds) + "s";
-			case STATION -> "Station: cart " + cartModel + ", " + seats + " seats, boards for " + fmt(waitSeconds) + "s"
+			case STATION -> (unload ? "Unload station (riders exit, car moves on)" : "Station")
+					+ ": cart " + cartModel + ", " + seats + " seats, boards for " + fmt(waitSeconds) + "s"
+					+ ", empty car despawns " + (despawnSeconds < 0 ? "never" : "after " + fmt(despawnSeconds) + "s")
 					+ (onboardSound.isEmpty() ? "" : ", soundtrack " + onboardSound)
 					+ (cameraFollow ? "" : ", camera follow off");
 			case TRIGGER -> command.isEmpty() ? "Trigger block: no command yet (/darkride set command ...)" : "Trigger block: " + command;

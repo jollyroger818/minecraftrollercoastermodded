@@ -3,6 +3,7 @@ package com.jollyroger.darkride.ride;
 import com.jollyroger.darkride.ModItems;
 import com.jollyroger.darkride.block.FacingTrackBlock;
 import com.jollyroger.darkride.block.RideActivatorBlock;
+import com.jollyroger.darkride.block.RideGateBlock;
 import com.jollyroger.darkride.block.TrackBlock;
 import com.jollyroger.darkride.block.TrackBlockEntity;
 import com.jollyroger.darkride.block.TrackKind;
@@ -29,6 +30,7 @@ public final class RideManager {
 	/** Tags of cars that exist right now; car entities without one are leftovers from a restart. */
 	static final java.util.Set<String> LIVE_TAGS = new java.util.HashSet<>();
 	private static final java.util.Map<java.util.UUID, Long> FINISHED_AT = new java.util.HashMap<>();
+	private static final java.util.Map<java.util.UUID, Long> ON_STATION = new java.util.HashMap<>();
 	private static final int MARKER_RADIUS = 12;
 	private static int tickCount;
 
@@ -65,44 +67,78 @@ public final class RideManager {
 		}
 		for (RideCar car : CARS) {
 			if (car.level == serverLevel && car.isBoardingAt(station) && car.addRider(serverPlayer)) {
+				welcome(serverPlayer);
 				return;
 			}
 		}
+		RideCar car = callCar(serverLevel, station);
+		if (car != null && car.addRider(serverPlayer)) {
+			welcome(serverPlayer);
+		}
+	}
+
+	private static void welcome(ServerPlayer player) {
+		player.sendOverlayMessage(Component.literal("Keep your hands and feet inside the vehicle!"));
+	}
+
+	/** Brings an empty car to the station (or returns the one already waiting there). It waits up to 30s for riders. */
+	public static RideCar callCar(ServerLevel level, BlockPos station) {
+		for (RideCar car : CARS) {
+			if (car.level == level && car.isBoardingAt(station)) {
+				return car;
+			}
+		}
 		if (!(level.getBlockEntity(station) instanceof TrackBlockEntity settings)) {
-			return;
+			return null;
 		}
 		BlockState state = level.getBlockState(station);
 		Direction leave = state.hasProperty(FacingTrackBlock.FACING) ? state.getValue(FacingTrackBlock.FACING) : Direction.NORTH;
-		RideCar car = new RideCar(serverLevel, station, settings, leave);
+		RideCar car = new RideCar(level, station, settings, leave);
 		if (car.finished()) {
-			return;
+			return null;
 		}
 		CARS.add(car);
-		car.addRider(serverPlayer);
-		serverPlayer.sendOverlayMessage(Component.literal("Keep your hands and feet inside the vehicle!"));
+		return car;
 	}
 
 	/**
-	 * Ride Activator: seat everyone standing on the station (up to the station's seat count, extra
-	 * cars for the rest) and send them off.
+	 * Ride Activator. If the player who stepped in (or anyone) is standing on the station, seat them and leave
+	 * in a second. Otherwise just bring a car to the station; the Ride Gates open and riders board by stepping
+	 * onto the station.
 	 */
 	public static void dispatch(ServerLevel level, BlockPos station, ServerPlayer stepper) {
-		List<ServerPlayer> waiting = new ArrayList<>();
-		if (stepper != null) {
-			waiting.add(stepper);
-		}
+		List<ServerPlayer> onStation = new ArrayList<>();
 		for (ServerPlayer p : level.players()) {
-			BlockPos at = p.blockPosition();
-			if ((at.equals(station) || at.equals(station.above())) && p.getVehicle() == null && carOf(p) == null && p != stepper) {
-				waiting.add(p);
+			if (isOnStation(p, station) && p.getVehicle() == null && carOf(p) == null) {
+				onStation.add(p);
 			}
 		}
-		for (ServerPlayer p : waiting) {
+		if (onStation.isEmpty()) {
+			callCar(level, station);
+			return;
+		}
+		for (ServerPlayer p : onStation) {
 			board(level, station, p);
 		}
 		for (RideCar car : CARS) {
 			if (car.level == level && car.station.equals(station)) {
 				car.departSoon();
+			}
+		}
+	}
+
+	private static boolean isOnStation(ServerPlayer p, BlockPos station) {
+		BlockPos at = p.blockPosition();
+		return at.equals(station) || at.equals(station.above());
+	}
+
+	/** Opens or closes the Ride Gates around a station. */
+	public static void setGates(ServerLevel level, BlockPos station, boolean open) {
+		int r = RideActivatorBlock.SEARCH_RADIUS;
+		for (BlockPos p : BlockPos.betweenClosed(station.offset(-r, -r, -r), station.offset(r, r, r))) {
+			BlockState state = level.getBlockState(p);
+			if (state.getBlock() instanceof RideGateBlock && state.getValue(RideGateBlock.OPEN) != open) {
+				level.setBlock(p, state.setValue(RideGateBlock.OPEN, open), net.minecraft.world.level.block.Block.UPDATE_ALL);
 			}
 		}
 	}
@@ -145,6 +181,29 @@ public final class RideManager {
 		}
 		CARS.removeIf(RideCar::finished);
 
+		// Anyone who steps onto a station while a car waits there gets on. Only stepping ON counts,
+		// so riders who just got off at the station aren't put straight back on.
+		for (RideCar car : List.copyOf(CARS)) {
+			if (car.isBoarding() && !car.finished()) {
+				long now = car.level.getGameTime();
+				for (ServerPlayer p : car.level.players()) {
+					if (!isOnStation(p, car.station)) {
+						continue;
+					}
+					Long last = ON_STATION.put(p.getUUID(), now);
+					boolean steppedOn = last == null || now - last > 5;
+					if (steppedOn && p.getVehicle() == null && carOf(p) == null && !justFinished(p, now) && car.addRider(p)) {
+						welcome(p);
+					}
+				}
+			}
+		}
+		for (RideCar car : CARS) {
+			for (ServerPlayer p : car.riders) {
+				ON_STATION.put(p.getUUID(), car.level.getGameTime());
+			}
+		}
+
 		if (++tickCount % 20 == 0) {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				if (player.getMainHandItem().is(ModItems.RIDE_WRENCH) || player.getOffhandItem().is(ModItems.RIDE_WRENCH)) {
@@ -164,7 +223,7 @@ public final class RideManager {
 				for (int z = -MARKER_RADIUS; z <= MARKER_RADIUS; z++) {
 					p.set(center.getX() + x, center.getY() + y, center.getZ() + z);
 					BlockState state = level.getBlockState(p);
-					if (state.getBlock() instanceof RideActivatorBlock) {
+					if (state.getBlock() instanceof RideActivatorBlock || state.getBlock() instanceof RideGateBlock) {
 						level.sendParticles(player, new BlockParticleOption(ParticleTypes.BLOCK_MARKER, state), true, false,
 								p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 1, 0, 0, 0, 0);
 						continue;

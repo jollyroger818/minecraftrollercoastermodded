@@ -216,6 +216,24 @@ public final class RideCommands {
 					require(kind == TrackKind.STATION);
 					be.cameraFollow = BooleanArgument.getBool(ctx, "follow");
 				}))));
+		node.then(Commands.literal("despawn")
+				.then(Commands.literal("never").executes(ctx -> track(ctx, pos, (be, kind) -> {
+					require(kind == TrackKind.STATION);
+					be.despawnSeconds = -1;
+				})))
+				.then(Commands.argument("seconds", DoubleArgument.doubleArg(0, 86400)).executes(ctx -> track(ctx, pos, (be, kind) -> {
+					require(kind == TrackKind.STATION);
+					be.despawnSeconds = DoubleArgument.getDouble(ctx, "seconds");
+				}))));
+		node.then(Commands.literal("mode")
+				.then(Commands.literal("load").executes(ctx -> track(ctx, pos, (be, kind) -> {
+					require(kind == TrackKind.STATION);
+					be.unload = false;
+				})))
+				.then(Commands.literal("unload").executes(ctx -> track(ctx, pos, (be, kind) -> {
+					require(kind == TrackKind.STATION);
+					be.unload = true;
+				}))));
 		node.then(Commands.literal("seats").then(Commands.argument("count", IntegerArgument.integer(1, 8))
 				.executes(ctx -> track(ctx, pos, (be, kind) -> {
 					require(kind == TrackKind.STATION);

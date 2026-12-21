@@ -144,6 +144,13 @@ public class RideCar {
 		return true;
 	}
 
+	/** Leave the station in one second (used by the Ride Activator). */
+	void departSoon() {
+		if (boarding) {
+			waitTicks = Math.min(waitTicks, 20);
+		}
+	}
+
 	boolean isBoardingAt(BlockPos pos) {
 		return boarding && station.equals(pos) && riders.size() < seats;
 	}

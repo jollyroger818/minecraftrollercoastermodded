@@ -3,7 +3,9 @@ package com.jollyroger.darkride.block;
 import com.jollyroger.darkride.ModItems;
 import com.jollyroger.darkride.ride.RideManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -43,9 +45,25 @@ public class TrackBlock extends Block implements EntityBlock {
 		return RenderShape.INVISIBLE;
 	}
 
+	/** Stations stay clickable without the wrench (a thin pad at the bottom) so riders can board. */
+	private static final VoxelShape STATION_PAD = Block.box(0, 0, 0, 16, 2, 16);
+
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return context.isHoldingItem(ModItems.RIDE_WRENCH) ? Shapes.block() : Shapes.empty();
+		if (context.isHoldingItem(ModItems.RIDE_WRENCH)) {
+			return Shapes.block();
+		}
+		return kind == TrackKind.STATION ? STATION_PAD : Shapes.empty();
+	}
+
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+			InteractionHand hand, BlockHitResult hit) {
+		// Let the wrench do its own thing instead of boarding.
+		if (stack.is(ModItems.RIDE_WRENCH)) {
+			return InteractionResult.PASS;
+		}
+		return super.useItemOn(stack, state, level, pos, player, hand, hit);
 	}
 
 	@Override
@@ -60,7 +78,7 @@ public class TrackBlock extends Block implements EntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		// Clicking a station with an empty hand boards the ride.
+		// Clicking a station (with anything but the wrench) boards the ride.
 		if (kind == TrackKind.STATION) {
 			if (!level.isClientSide()) {
 				RideManager.board(level, pos, player);

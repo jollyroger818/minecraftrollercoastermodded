@@ -95,6 +95,11 @@ def track_icons():
     img, d = icon_base((10, 80, 90, 255), (60, 210, 230, 255))
     d.polygon([(7.5, 13), (2, 7), (5, 7), (5, 2), (10, 2), (10, 7), (13, 7)], fill=W)
     icons["gravity_track"] = img
+
+    img, d = icon_base((90, 10, 10, 255), (255, 80, 60, 255))
+    d.ellipse([3, 3, 12, 12], fill=(230, 40, 30, 255), outline=W)
+    d.ellipse([6, 5, 9, 8], fill=(255, 150, 140, 255))
+    icons["ride_activator"] = img
     return icons
 
 
@@ -465,7 +470,7 @@ def main():
 
     # Invisible path blocks: a model with no shape, only a particle texture (shown while holding the wrench).
     icons = track_icons()
-    for kind in TRACK_KINDS:
+    for kind in TRACK_KINDS + ["ride_activator"]:
         save_png(icons[kind], f"textures/block/{kind}.png")
         write_json(f"models/block/{kind}.json", {"textures": {"particle": f"{NS}:block/{kind}"}})
         write_json(f"blockstates/{kind}.json", {"multipart": [{"apply": {"model": f"{NS}:block/{kind}"}}]})
@@ -474,7 +479,8 @@ def main():
         item_def(kind, f"{NS}:item/{kind}")
     names = {"track": "Ride Path", "direction_track": "Direction Block", "speed_track": "Speed Block",
              "rotation_track": "Rotation Block", "stop_track": "Stop Block", "station_track": "Station Block",
-             "trigger_track": "Scene Trigger Block", "lift_track": "Lift Hill Block", "gravity_track": "Gravity Block"}
+             "trigger_track": "Scene Trigger Block", "lift_track": "Lift Hill Block", "gravity_track": "Gravity Block",
+             "ride_activator": "Ride Activator"}
     for k, v in names.items():
         lang[f"block.darkride.{k}"] = v
 

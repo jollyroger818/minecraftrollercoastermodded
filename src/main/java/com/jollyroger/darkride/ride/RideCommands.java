@@ -20,6 +20,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
@@ -43,6 +44,8 @@ public final class RideCommands {
 			Component.literal("Look at a ride block or speaker (within 10 blocks), or use /darkride setat <x y z> ..."));
 	private static final SimpleCommandExceptionType WRONG_BLOCK = new SimpleCommandExceptionType(
 			Component.literal("That setting doesn't apply to this block."));
+	private static final SimpleCommandExceptionType NO_STATION = new SimpleCommandExceptionType(
+			Component.literal("There's no Station Block at those coordinates."));
 	private static final SimpleCommandExceptionType NOT_RIDING = new SimpleCommandExceptionType(
 			Component.literal("Not riding a ride car."));
 
@@ -70,6 +73,13 @@ public final class RideCommands {
 			car.end();
 			return 1;
 		}));
+
+		// Board a station from a command block or button: /darkride board <station x y z> [players]
+		root.then(Commands.literal("board").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+				.then(Commands.argument("station", BlockPosArgument.blockPos())
+						.executes(ctx -> board(ctx, java.util.List.of(ctx.getSource().getPlayerOrException())))
+						.then(Commands.argument("players", EntityArgument.players())
+								.executes(ctx -> board(ctx, EntityArgument.getPlayers(ctx, "players"))))));
 
 		LiteralArgumentBuilder<CommandSourceStack> admin = Commands.literal("set");
 		addSetters(admin, RideCommands::lookedAt);
@@ -112,6 +122,18 @@ public final class RideCommands {
 		root.then(car);
 
 		dispatcher.register(root);
+	}
+
+	private static int board(CommandContext<CommandSourceStack> ctx, java.util.Collection<ServerPlayer> players) throws CommandSyntaxException {
+		ServerLevel level = ctx.getSource().getLevel();
+		BlockPos station = BlockPosArgument.getLoadedBlockPos(ctx, "station");
+		if (!(level.getBlockState(station).getBlock() instanceof TrackBlock track) || track.kind() != TrackKind.STATION) {
+			throw NO_STATION.create();
+		}
+		for (ServerPlayer p : players) {
+			RideManager.board(level, station, p);
+		}
+		return players.size();
 	}
 
 	private static int withCar(CommandContext<CommandSourceStack> ctx, Consumer<RideCar> action) throws CommandSyntaxException {

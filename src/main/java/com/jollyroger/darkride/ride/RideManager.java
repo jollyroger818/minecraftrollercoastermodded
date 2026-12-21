@@ -2,6 +2,7 @@ package com.jollyroger.darkride.ride;
 
 import com.jollyroger.darkride.ModItems;
 import com.jollyroger.darkride.block.FacingTrackBlock;
+import com.jollyroger.darkride.block.RideActivatorBlock;
 import com.jollyroger.darkride.block.TrackBlock;
 import com.jollyroger.darkride.block.TrackBlockEntity;
 import com.jollyroger.darkride.block.TrackKind;
@@ -80,6 +81,28 @@ public final class RideManager {
 		serverPlayer.sendOverlayMessage(Component.literal("Keep your hands and feet inside the vehicle!"));
 	}
 
+	/**
+	 * Ride Activator: seat everyone standing on the station (up to the station's seat count, extra
+	 * cars for the rest) and send them off.
+	 */
+	public static void dispatch(ServerLevel level, BlockPos station) {
+		List<ServerPlayer> waiting = new ArrayList<>();
+		for (ServerPlayer p : level.players()) {
+			BlockPos at = p.blockPosition();
+			if ((at.equals(station) || at.equals(station.above())) && p.getVehicle() == null && carOf(p) == null) {
+				waiting.add(p);
+			}
+		}
+		for (ServerPlayer p : waiting) {
+			board(level, station, p);
+		}
+		for (RideCar car : CARS) {
+			if (car.level == level && car.station.equals(station)) {
+				car.departSoon();
+			}
+		}
+	}
+
 	public static RideCar carOf(ServerPlayer player) {
 		for (RideCar car : CARS) {
 			if (!car.finished() && car.hasRider(player)) {
@@ -127,6 +150,11 @@ public final class RideManager {
 				for (int z = -MARKER_RADIUS; z <= MARKER_RADIUS; z++) {
 					p.set(center.getX() + x, center.getY() + y, center.getZ() + z);
 					BlockState state = level.getBlockState(p);
+					if (state.getBlock() instanceof RideActivatorBlock) {
+						level.sendParticles(player, new BlockParticleOption(ParticleTypes.BLOCK_MARKER, state), true, false,
+								p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 1, 0, 0, 0, 0);
+						continue;
+					}
 					if (!(state.getBlock() instanceof TrackBlock track)) {
 						continue;
 					}

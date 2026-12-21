@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "darkride:block/ride_activator"
+      }
+    }
+  ]
+}

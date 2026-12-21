@@ -1,6 +1,7 @@
 package com.jollyroger.darkride.item;
 
 import com.jollyroger.darkride.block.FacingTrackBlock;
+import com.jollyroger.darkride.block.RideActivatorBlock;
 import com.jollyroger.darkride.block.SpeakerBlockEntity;
 import com.jollyroger.darkride.block.TrackBlock;
 import com.jollyroger.darkride.block.TrackBlockEntity;
@@ -39,11 +40,17 @@ public class RideWrenchItem extends Item {
 		BlockPos pos = context.getClickedPos();
 		BlockState state = level.getBlockState(pos);
 		if (level.isClientSide() || player == null) {
-			return state.getBlock() instanceof TrackBlock || level.getBlockEntity(pos) instanceof SpeakerBlockEntity
+			return state.getBlock() instanceof TrackBlock || state.getBlock() instanceof RideActivatorBlock || level.getBlockEntity(pos) instanceof SpeakerBlockEntity
 					? InteractionResult.SUCCESS : InteractionResult.PASS;
 		}
 		boolean info = player.isSecondaryUseActive();
 
+		if (state.getBlock() instanceof RideActivatorBlock) {
+			BlockPos station = RideActivatorBlock.nearestStation(level, pos);
+			tell(player, station == null ? "Ride Activator: no Station Block within 16 blocks"
+					: "Ride Activator: starts the station at " + station.toShortString() + " on a redstone pulse");
+			return InteractionResult.SUCCESS;
+		}
 		if (level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker) {
 			if (!info) {
 				speaker.intervalSeconds = next(INTERVALS, speaker.intervalSeconds);

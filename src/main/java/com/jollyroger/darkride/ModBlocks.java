@@ -4,6 +4,7 @@ import com.jollyroger.darkride.block.DecorTrackBlock;
 import com.jollyroger.darkride.block.EscalatorBlock;
 import com.jollyroger.darkride.block.FacingTrackBlock;
 import com.jollyroger.darkride.block.MovingWalkwayBlock;
+import com.jollyroger.darkride.block.RideActivatorBlock;
 import com.jollyroger.darkride.block.SpeakerBlock;
 import com.jollyroger.darkride.block.TrackBlock;
 import com.jollyroger.darkride.block.TrackKind;
@@ -39,6 +40,8 @@ public final class ModBlocks {
 			TRACK_BLOCKS.put(kind, (TrackBlock) register(kind.id, factory, pathProperties()));
 		}
 	}
+
+	public static final Block RIDE_ACTIVATOR = register("ride_activator", RideActivatorBlock::new, pathProperties());
 
 	public static final Block SPEAKER = register("speaker", SpeakerBlock::new,
 			BlockBehaviour.Properties.of().strength(1.0f).sound(BlockSoundSets.WOOD));

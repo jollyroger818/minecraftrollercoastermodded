@@ -3,7 +3,7 @@ package com.jollyroger.darkride.block;
 import net.minecraft.util.StringRepresentable;
 
 public enum TrackShape implements StringRepresentable {
-	STRAIGHT("straight"), CURVE("curve"), SLOPE("slope");
+	STRAIGHT("straight"), CURVE("curve"), SLOPE("slope"), CURVE_LEFT("curve_left");
 
 	private final String name;
 

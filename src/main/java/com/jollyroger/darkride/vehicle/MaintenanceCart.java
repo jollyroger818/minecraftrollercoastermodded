@@ -59,6 +59,8 @@ public final class MaintenanceCart {
 	private static final Set<Entity> CARTS = new HashSet<>();
 	private static final Map<UUID, Double> SPEED = new HashMap<>();
 	private static final Map<UUID, Integer> HORN = new HashMap<>();
+	private static final Map<UUID, Integer> SECOND_BEEP = new HashMap<>();
+	private static final String HORN_SOUND = "playsound minecraft:block.note_block.didgeridoo neutral @a ~ ~ ~ 1 1.6";
 	private static final Map<UUID, CargoContainer> OPEN = new HashMap<>();
 
 	private MaintenanceCart() {
@@ -74,6 +76,7 @@ public final class MaintenanceCart {
 			if (entity.entityTags().contains(BASE_TAG)) {
 				CARTS.remove(entity);
 				SPEED.remove(entity.getUUID());
+				SECOND_BEEP.remove(entity.getUUID());
 			}
 		});
 		ServerTickEvents.END_SERVER_TICK.register(MaintenanceCart::tick);
@@ -286,13 +289,20 @@ public final class MaintenanceCart {
 			turn = -turn;
 		}
 		yaw = Mth.wrapDegrees(yaw + turn * (float) Math.min(1, 0.3 + Math.abs(speed) * 3));
+		int now = server(level);
 		if (in.jump() && driver != null) {
 			int last = HORN.getOrDefault(id, 0);
-			int now = server(level);
-			if (now - last > 12) {
+			if (now - last > 16) {
+				// "beep beep": one honk now, the second a moment later
 				HORN.put(id, now);
-				Cmd.run(level, null, base.position(), "playsound minecraft:block.note_block.didgeridoo neutral @a ~ ~ ~ 1 1.6");
+				SECOND_BEEP.put(id, now + 4);
+				Cmd.run(level, null, base.position(), HORN_SOUND);
 			}
+		}
+		Integer second = SECOND_BEEP.get(id);
+		if (second != null && now >= second) {
+			SECOND_BEEP.remove(id);
+			Cmd.run(level, null, base.position(), HORN_SOUND);
 		}
 
 		Vec3 pos = base.position();

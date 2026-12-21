@@ -23,17 +23,27 @@ public final class CartModels {
 
 	/** Blocks between the lead model and the riders' car. */
 	public static double leadGap(String cart) {
-		return 4.0;
+		return 4.0 * TRAIN_SIZE;
 	}
 
-	/** Display scale (the train models are drawn at half size so they can be bigger than a normal model allows). */
+	/**
+	 * How much bigger the steam train is drawn than its model (which is drawn at half size so it can be bigger than a
+	 * normal model allows). Sized so its wheels sit on the rails of the five-block-wide train track.
+	 */
+	public static final float TRAIN_SIZE = 1.85f;
+
 	public static float scale(String cart) {
-		return cart.equals(STEAM_TRAIN) ? 2f : 1f;
+		return cart.equals(STEAM_TRAIN) ? 2f * TRAIN_SIZE : 1f;
 	}
 
 	/** How much higher riders sit (the train coach has a raised floor). */
 	public static double seatLift(String cart) {
-		return cart.equals(STEAM_TRAIN) ? 0.45 : 0;
+		return cart.equals(STEAM_TRAIN) ? 1.11 : 0;
+	}
+
+	/** How far below the seat the model's base is drawn (the train's wheels sit on the rail tops). */
+	public static double drop(String cart) {
+		return cart.equals(STEAM_TRAIN) ? 0.69 + seatLift(cart) : 0.5;
 	}
 
 	public static String shortName(String id) {

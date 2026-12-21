@@ -7,7 +7,7 @@ It works alongside Axiom, so you can copy and paste whole track sections.
 ## Install
 
 1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
-   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.8.1.jar`.
+   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.9.0.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
 3. Launch the Fabric 26.4.1 profile. Everything is in the **Dreamineer Department** creative tab.
    The first item there is the **Dreamineer Chest**: place it and open it to get one of every item in the mod
@@ -129,15 +129,21 @@ Other commands: `/dreamineer reset [x y z]`, `/dreamineer info` (settings of the
 
 ## Park train
 
-- **Train Track** (straight, curve, slope) is three blocks wide and is ride path like the other track pieces. Lay
-  the straight pieces in a line; the train runs down the middle block. The **curve** piece is a wide sweep that
-  covers the corner block and the block on either side of it: place it on the corner block (facing the way the
-  train comes in, then turning right; rotate yourself to change it) and use plain **Ride Path** for the blocks on
-  either side of the corner, so the straight pieces don't overlap the curve.
+- **Train Track** is five blocks wide: rails three blocks apart, wooden ties one per block, and gravel ballast.
+  Each piece is ride path, and the train runs down the middle block. Lay the **Straight** pieces in a line (the
+  track sits on the block below it). **Slope** pieces climb one block per block, facing uphill.
+- **Right Curve** and **Left Curve** are big sweeps with a 6.5-block radius. Place one where the straight ends,
+  facing the way the train is going. The curve swings round over the next few blocks and ends 6 blocks ahead and
+  7 to the side, and a straight piece is placed there for you to carry the line on from. Leave the blocks inside
+  the sweep empty of other track. Trains can run through a curve in either direction.
+- The track is drawn by display entities, because a block model can't be wider than three blocks. Each piece
+  keeps its own displays in place, puts them back if they go missing (for example after copying the track with
+  Axiom) and removes them when you break it.
 - **Steam Train**: set a station's cart to `darkride:cart/steam_train` (wrench-click the station or use the
   Control Panel). An original old-time steam locomotive runs at the front and pulls an open passenger coach about
-  4.5 blocks behind it, following the same track round corners. Riders sit in the coach. Both are sized to the
-  train track (wheels on the rails, about 2 blocks wide).
+  about 8 blocks behind it, following the same track round corners. Riders sit in the coach. Both are sized to the
+  five-wide train track: wheels on the rails, about 4 blocks wide and 5.5 tall. The locomotive is about 9.5 blocks
+  long and the coach about 6.
   It whistles when it leaves the station, chuffs faster as it speeds up (with smoke puffing from the stack),
   hisses steam now and then, and rings its bell when it pulls into a station.
 
@@ -147,7 +153,7 @@ Place the **Dreamineer Team Maintenance Cart** item on the ground to park a litt
 "DREAMINEER TEAM" lettering on the cargo bed. It's player-sized: about 1.6 blocks wide, 3.4 blocks long and
 2.3 blocks tall to the roof.
 
-- Right-click it to get in. **W/S** drive and reverse, **A/D** steer, **Jump** honks, **Sneak** gets out.
+- Right-click it to get in. **W/S** drive and reverse, **A/D** steer, **Jump** honks "beep beep", **Sneak** gets out.
   It climbs one-block steps and a second player can ride along.
 - **Sneak + right-click** opens the 27-slot cargo bed.
 - **Sneak + punch** an empty cart picks it back up as an item, cargo included.

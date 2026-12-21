@@ -152,12 +152,14 @@ public class RideCar {
 	private double leadGap;
 	private float modelScale = 1f;
 	private double seatLift;
+	private double modelDrop = 0.5;
 	private float coachYaw;
 
 	private void spawnEntities(String cartModel) {
 		modelScale = CartModels.scale(cartModel);
 		seatLift = CartModels.seatLift(cartModel);
 		leadGap = CartModels.leadGap(cartModel);
+		modelDrop = CartModels.drop(cartModel);
 		String leadModel = CartModels.lead(cartModel);
 		Vec3 p = seatPos(station);
 		if (leadModel != null) {
@@ -175,7 +177,7 @@ public class RideCar {
 					+ " {UUID:" + uuidNbt(leadId) + ",Tags:[\"" + MODEL_TAG + "\",\"" + tag + "\"],item_display:\"none\",teleport_duration:2,"
 					+ "item:{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":\"" + leadModel + "\"}},"
 					+ "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],"
-					+ "translation:[0f," + (float) -(0.5 + seatLift) + "f,0f],scale:[" + modelScale + "f," + modelScale + "f," + modelScale + "f]}}");
+					+ "translation:[0f," + (float) -modelDrop + "f,0f],scale:[" + modelScale + "f," + modelScale + "f," + modelScale + "f]}}");
 			lead = level.getEntity(leadId);
 			p = coachPoint();
 		}
@@ -188,7 +190,7 @@ public class RideCar {
 						+ "item_display:\"none\",teleport_duration:1,"
 						+ "item:{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":\"" + cartModel + "\"}},"
 						+ "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],"
-						+ "translation:[0f," + (float) -(0.5 + seatLift) + "f,0f],scale:[" + modelScale + "f," + modelScale + "f," + modelScale + "f]}}]";
+						+ "translation:[0f," + (float) -modelDrop + "f,0f],scale:[" + modelScale + "f," + modelScale + "f," + modelScale + "f]}}]";
 		// The seat is an empty item display: displays send their position every tick and glide between updates
 		// (teleport_duration), so riders move smoothly. Its name tells the client mod whether to turn the camera with it.
 		Cmd.run(level, null, p, "summon minecraft:item_display " + p.x + " " + p.y + " " + p.z
@@ -377,7 +379,7 @@ public class RideCar {
 		chuffTimer = 0;
 		double r = Math.toRadians(yaw);
 		Vec3 fwd = new Vec3(-Math.sin(r), 0, Math.cos(r));
-		Vec3 stack = lead.position().add(fwd.scale(1.8)).add(0, 2.9 - SEAT_HEIGHT - seatLift, 0);
+		Vec3 stack = lead.position().add(fwd.scale(1.8 * CartModels.TRAIN_SIZE)).add(0, 2.95 * CartModels.TRAIN_SIZE - modelDrop, 0);
 		Cmd.run(level, null, stack, "playsound minecraft:block.fire.extinguish neutral @a ~ ~ ~ 0.35 " + (1.4 + level.getRandom().nextFloat() * 0.3)
 				+ " && particle minecraft:campfire_cosy_smoke ~ ~ ~ 0.1 0.2 0.1 0.01 2 force");
 		if (level.getRandom().nextInt(12) == 0) {
@@ -428,6 +430,12 @@ public class RideCar {
 		recent.addFirst(from);
 		while (recent.size() > 3) {
 			recent.removeLast();
+		}
+		Curve came = curve(from, here);
+		if (came != null) {
+			// off the end of a big train curve: carry on the way the curve finished
+			lastStep = came.reverse ? came.state.getValue(com.jollyroger.darkride.block.DecorTrackBlock.FACING).getOpposite().getUnitVec3i()
+					: com.jollyroger.darkride.block.TrainTrackVisuals.curveSide(came.state).getUnitVec3i();
 		}
 		from = here;
 		noCornerIn = false;
@@ -531,6 +539,10 @@ public class RideCar {
 	 * then continue up/down slopes, then diagonals, then 90° turns. Never reverses.
 	 */
 	private BlockPos chooseNext(BlockPos here, net.minecraft.core.Vec3i pref) {
+		BlockPos big = curveNext(here, pref);
+		if (big != null) {
+			return big;
+		}
 		BlockPos rail = railNext(here, pref);
 		if (rail != null) {
 			return rail;
@@ -648,6 +660,70 @@ public class RideCar {
 		return best;
 	}
 
+	// ---------------------------------------------------------------- big train curves
+
+	/** A big train curve between two path blocks: the curve block and the block past its end. */
+	private record Curve(BlockPos pos, BlockState state, boolean reverse) {
+	}
+
+	private BlockPos curveA, curveB;
+	private Curve curveCached;
+
+	/** The big train curve that joins a and b, or null if they aren't the two ends of one. */
+	private Curve curve(BlockPos a, BlockPos b) {
+		if (a == null || b == null || a.equals(b) || a.distManhattan(b) < 4) {
+			return null;
+		}
+		if (a.equals(curveA) && b.equals(curveB)) {
+			return curveCached;
+		}
+		Curve c = null;
+		BlockState sa = level.getBlockState(a), sb = level.getBlockState(b);
+		if (com.jollyroger.darkride.block.TrainTrackVisuals.isCurve(sa) && com.jollyroger.darkride.block.TrainTrackVisuals.curveEnd(a, sa).equals(b)) {
+			c = new Curve(a.immutable(), sa, false);
+		} else if (com.jollyroger.darkride.block.TrainTrackVisuals.isCurve(sb) && com.jollyroger.darkride.block.TrainTrackVisuals.curveEnd(b, sb).equals(a)) {
+			c = new Curve(b.immutable(), sb, true);
+		}
+		curveA = a.immutable();
+		curveB = b.immutable();
+		curveCached = c;
+		return c;
+	}
+
+	/**
+	 * Big train curves: from a curve block heading into it, the next path block is the one past the curve's end;
+	 * heading back into a curve's end block (with no track straight on), it's the curve block.
+	 */
+	private BlockPos curveNext(BlockPos here, net.minecraft.core.Vec3i pref) {
+		if (pref.getX() == 0 && pref.getZ() == 0) {
+			return null;
+		}
+		Direction travel = Math.abs(pref.getX()) >= Math.abs(pref.getZ())
+				? (pref.getX() > 0 ? Direction.EAST : Direction.WEST)
+				: (pref.getZ() > 0 ? Direction.SOUTH : Direction.NORTH);
+		BlockState st = level.getBlockState(here);
+		if (com.jollyroger.darkride.block.TrainTrackVisuals.isCurve(st) && travel == st.getValue(com.jollyroger.darkride.block.DecorTrackBlock.FACING)) {
+			BlockPos end = com.jollyroger.darkride.block.TrainTrackVisuals.curveEnd(here, st);
+			return !recent.contains(end) && level.getBlockState(end).getBlock() instanceof TrackBlock ? end : null;
+		}
+		BlockPos ahead = here.relative(travel);
+		for (BlockPos c : new BlockPos[] {ahead, ahead.above(), ahead.below()}) {
+			if (level.getBlockState(c).getBlock() instanceof TrackBlock) {
+				return null; // track carries straight on: not a curve's end
+			}
+		}
+		Direction side = travel.getOpposite();
+		for (Direction f : new Direction[] {side.getClockWise(), side.getCounterClockWise()}) {
+			BlockPos b = here.relative(f, -6).relative(side, -7);
+			BlockState bs = level.getBlockState(b);
+			if (com.jollyroger.darkride.block.TrainTrackVisuals.isCurve(bs) && bs.getValue(com.jollyroger.darkride.block.DecorTrackBlock.FACING) == f
+					&& com.jollyroger.darkride.block.TrainTrackVisuals.curveSide(bs) == side && !recent.contains(b)) {
+				return b;
+			}
+		}
+		return null;
+	}
+
 	// ---------------------------------------------------------------- motion helpers
 
 	private Vec3 segmentVector() {
@@ -655,6 +731,9 @@ public class RideCar {
 	}
 
 	private double segmentLength() {
+		if (curve(from, to) != null) {
+			return com.jollyroger.darkride.block.TrainTrackVisuals.curveLength();
+		}
 		double l = segmentVector().length();
 		return l == 0 ? 1 : l;
 	}
@@ -861,6 +940,11 @@ public class RideCar {
 		if (from.equals(to)) {
 			return b;
 		}
+		Curve big = curve(from, to);
+		if (big != null) {
+			double len = com.jollyroger.darkride.block.TrainTrackVisuals.curveLength();
+			return com.jollyroger.darkride.block.TrainTrackVisuals.curvePoint(big.pos, big.state, big.reverse ? (1 - t) * len : t * len).add(0, SEAT_HEIGHT + seatLift, 0);
+		}
 		if (t < 0.5) {
 			BlockPos a = recent.peekFirst();
 			if (a != null && !noCornerIn && turn(a, from, to) != 0) {
@@ -911,7 +995,7 @@ public class RideCar {
 				sentTilt = tilt;
 				double a = Math.toRadians(tilt);
 				float qx = (float) Math.sin(a / 2), qw = (float) Math.cos(a / 2);
-				double pivot = 0.5 + seatLift;
+				double pivot = modelDrop;
 				float ty = (float) (-pivot * Math.cos(a)), tz = (float) (-pivot * Math.sin(a));
 				String nbt = " {start_interpolation:0,interpolation_duration:1,transformation:{left_rotation:[" + qx + "f,0f,0f," + qw
 						+ "f],right_rotation:[0f,0f,0f,1f],translation:[0f," + ty + "f," + tz + "f],scale:[" + modelScale + "f," + modelScale + "f," + modelScale + "f]}}";

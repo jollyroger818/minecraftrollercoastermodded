@@ -54,6 +54,22 @@ public class TrackBlockEntity extends BlockEntity {
 		}
 	}
 
+	/** Train track: keeps the displays that draw this piece in place. Runs every couple of seconds. */
+	public static void tickVisuals(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+			net.minecraft.world.level.block.state.BlockState state, TrackBlockEntity be) {
+		if (level instanceof net.minecraft.server.level.ServerLevel server && (level.getGameTime() + pos.hashCode()) % 40 == 0) {
+			TrainTrackVisuals.ensure(server, pos, state);
+		}
+	}
+
+	@Override
+	public void preRemoveSideEffects(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if (level instanceof net.minecraft.server.level.ServerLevel server && TrainTrackVisuals.isTrain(state)) {
+			TrainTrackVisuals.remove(server, pos, state);
+		}
+	}
+
 	public void changed() {
 		setChanged();
 	}

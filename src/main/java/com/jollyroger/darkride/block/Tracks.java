@@ -37,6 +37,10 @@ public final class Tracks {
 	/** The two sides this block connects. */
 	public static TrackConn connection(BlockState state) {
 		if (state.getBlock() instanceof DecorTrackBlock decor) {
+			if (decor.skin() == TrackSkin.TRAIN) {
+				// train curves are big sweeps the car follows on its own; to the track around them they're straight
+				return TrackConn.straight(state.getValue(DecorTrackBlock.FACING));
+			}
 			return fromPiece(decor.shape(), state.getValue(DecorTrackBlock.FACING));
 		}
 		if (state.hasProperty(TrackBlock.SKIN) && state.getValue(TrackBlock.SKIN) != TrackSkin.NONE) {

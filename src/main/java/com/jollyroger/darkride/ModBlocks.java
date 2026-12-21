@@ -82,7 +82,7 @@ public final class ModBlocks {
 
 	static {
 		for (String style : DECOR_STYLES) {
-			for (String shape : DECOR_SHAPES) {
+			for (String shape : style.equals("train") ? List.of("straight", "curve", "curve_left", "slope") : DECOR_SHAPES) {
 				DECOR_TRACKS.add(register(style + "_track_" + shape,
 						p -> new DecorTrackBlock(TrackSkin.byName(style), TrackShape.byName(shape), p),
 						BlockBehaviour.Properties.of().strength(1.0f).noOcclusion()

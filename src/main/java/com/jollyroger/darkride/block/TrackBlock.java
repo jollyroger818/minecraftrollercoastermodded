@@ -97,6 +97,16 @@ public class TrackBlock extends Block implements EntityBlock {
 	}
 
 	@Override
+	@SuppressWarnings("unchecked")
+	public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+			net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+		if (level.isClientSide() || !TrainTrackVisuals.isTrain(state) || type != com.jollyroger.darkride.ModBlockEntities.TRACK) {
+			return null;
+		}
+		return (l, p, s, be) -> TrackBlockEntity.tickVisuals(l, p, s, (TrackBlockEntity) be);
+	}
+
+	@Override
 	protected RenderShape getRenderShape(BlockState state) {
 		return skinned(state) ? RenderShape.MODEL : RenderShape.INVISIBLE;
 	}
@@ -142,7 +152,8 @@ public class TrackBlock extends Block implements EntityBlock {
 			return InteractionResult.PASS;
 		}
 		// Clicking with a track piece draws that track on this block (click again with the same piece to remove it).
-		if (state.hasProperty(SKIN) && stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof DecorTrackBlock decor) {
+		if (state.hasProperty(SKIN) && stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof DecorTrackBlock decor
+				&& decor.skin() != TrackSkin.TRAIN) {
 			if (!level.isClientSide()) {
 				Direction facing = player.getDirection();
 				boolean same = state.getValue(SKIN) == decor.skin() && state.getValue(SHAPE) == decor.shape()

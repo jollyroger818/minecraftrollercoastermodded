@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "darkride:block/train_track_curve_left"
+  }
+}

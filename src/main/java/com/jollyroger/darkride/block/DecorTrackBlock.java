@@ -64,7 +64,24 @@ public class DecorTrackBlock extends TrackBlock {
 
 	@Override
 	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.MODEL;
+		// train track is drawn by its displays (it's too wide for a block model)
+		return skin == TrackSkin.TRAIN ? RenderShape.INVISIBLE : RenderShape.MODEL;
+	}
+
+	@Override
+	public void setPlacedBy(net.minecraft.world.level.Level level, BlockPos pos, BlockState state,
+			net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+		super.setPlacedBy(level, pos, state, placer, stack);
+		if (level.isClientSide() || !TrainTrackVisuals.isCurve(state)) {
+			return;
+		}
+		// A big train curve ends several blocks away: put a straight piece there so the line carries on from it.
+		BlockPos end = TrainTrackVisuals.curveEnd(pos, state);
+		Block straight = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(
+				net.minecraft.resources.Identifier.fromNamespaceAndPath("darkride", "train_track_straight"));
+		if (level.getBlockState(end).canBeReplaced() && straight instanceof DecorTrackBlock) {
+			level.setBlockAndUpdate(end, straight.defaultBlockState().setValue(FACING, TrainTrackVisuals.curveSide(state)));
+		}
 	}
 
 	@Override

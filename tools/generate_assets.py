@@ -495,6 +495,70 @@ def train_curve():
     return els
 
 
+# ---- Five-wide train track, drawn by item displays at double size (one block = 8 model units, centre at 8).
+# Model forward is -z, right is +x. Rails 3 blocks apart (gauge), ties 4.4 blocks long, ballast 5 blocks wide.
+WIDE_RAILS = (-1.5, 1.5)
+
+
+def wide_straight():
+    els = [tbox([-12, 8, 4], [28, 8.5, 12], 0)]
+    els.append(tbox([-12, 8.02, 4], [-10, 8.6, 12], 1))
+    els.append(tbox([26, 8.02, 4], [28, 8.6, 12], 1))
+    els.append(tbox([-9.6, 8.5, 6.6], [25.6, 9.5, 9.4], 2))
+    for off in WIDE_RAILS:
+        x = 8 + off * 8
+        els.append(tbox([x - 0.9, 8.5, 4], [x + 0.9, 9.6, 12], 4))
+        els.append(tbox([x - 0.6, 9.6, 4], [x + 0.6, 11, 12], 3))
+    return els
+
+
+def wide_curve_segment(right, radius=6.5, step=9.0):
+    """One 9-degree slice of a big curve; the game turns each slice to follow the circle."""
+    def half_len(off):
+        r = radius - (off if right else -off)
+        return r * math.tan(math.radians(step / 2)) * 1.06 * 8
+
+    els = []
+    for off in (-2, -1, 0, 1, 2):
+        hl = half_len(off)
+        x0 = 8 + (off - 0.5) * 8
+        els.append(tbox([x0, 8, 8 - hl], [x0 + 8, 8.5, 8 + hl], 0 if abs(off) < 2 else 1))
+    els.append(tbox([-9.6, 8.5, 6.6], [25.6, 9.5, 9.4], 2))
+    for off in WIDE_RAILS:
+        x = 8 + off * 8
+        hl = half_len(off)
+        els.append(tbox([x - 0.9, 8.5, 8 - hl], [x + 0.9, 9.6, 8 + hl], 4))
+        els.append(tbox([x - 0.6, 9.6, 8 - hl], [x + 0.6, 11, 8 + hl], 3))
+    return els
+
+
+def wide_slope():
+    rot = {"angle": 45, "axis": "x", "origin": [8, 12, 8], "rescale": True}
+    out = []
+    for e in wide_straight():
+        e = dict(e)
+        e["from"] = [e["from"][0], e["from"][1] + 4, e["from"][2]]
+        e["to"] = [e["to"][0], e["to"][1] + 4, e["to"][2]]
+        e["rotation"] = rot
+        out.append(e)
+    return out
+
+
+def mirror_x(elements):
+    out = []
+    for e in elements:
+        e = dict(e)
+        e["from"], e["to"] = [16 - e["to"][0], e["from"][1], e["from"][2]], [16 - e["from"][0], e["to"][1], e["to"][2]]
+        if "rotation" in e:
+            r = dict(e["rotation"])
+            r["origin"] = [16 - r["origin"][0], r["origin"][1], r["origin"][2]]
+            if r["axis"] != "x":
+                r["angle"] = -r["angle"]
+            e["rotation"] = r
+        out.append(e)
+    return out
+
+
 def slope_of(elements):
     rot = {"angle": 45, "axis": "x", "origin": [8, 8, 8], "rescale": True}
     out = []
@@ -830,7 +894,18 @@ def main():
     dtex = decor_textures()
     builders = {"straight": decor_straight, "curve": decor_curve, "slope": decor_slope}
     save_png(palette_texture(TRAIN_TRACK_PALETTE), "textures/block/decor/train_track.png")
-    train_builders = {"straight": train_straight, "curve": train_curve, "slope": lambda: slope_of(train_straight())}
+    save_png(palette_texture(TRAIN_TRACK_PALETTE), "textures/item/train_track.png")
+    wide = {"straight_wide": wide_straight, "slope_wide": wide_slope,
+            "curve_right": lambda: wide_curve_segment(True), "curve_left": lambda: wide_curve_segment(False)}
+    for name, fn in wide.items():
+        write_json(f"models/item/train_track/{name}.json", {
+            "textures": {"0": f"{NS}:item/train_track", "particle": f"{NS}:item/train_track"},
+            "elements": fn(),
+        })
+        item_def(f"train_track/{name}", f"{NS}:item/train_track/{name}")
+    train_builders = {"straight": train_straight, "curve": train_curve, "curve_left": lambda: mirror_x(train_curve()),
+                      "slope": lambda: slope_of(train_straight())}
+    train_names = {"straight": "Straight", "curve": "Right Curve", "curve_left": "Left Curve", "slope": "Slope"}
     for shape, fn in train_builders.items():
         name = f"train_track_{shape}"
         write_json(f"models/block/{name}.json", {
@@ -841,7 +916,7 @@ def main():
         write_json(f"blockstates/{name}.json", {"variants": {
             f"facing={d}": {"model": f"{NS}:block/{name}", **({"y": y} if y else {})} for d, y in HORIZONTAL_Y.items()}})
         item_def(name, f"{NS}:block/{name}")
-        lang[f"block.darkride.{name}"] = f"Train Track ({shape.title()})"
+        lang[f"block.darkride.{name}"] = f"Train Track ({train_names[shape]})"
     for style, img in dtex.items():
         save_png(img, f"textures/block/decor/{style}_track.png")
         for shape, fn in builders.items():

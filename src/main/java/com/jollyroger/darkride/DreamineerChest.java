@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.Block;
 /**
  * The Dreamineer Chest: a chest that comes with one of every item in the mod. Place it and open it.
  * Track pieces and cart models come in two bundles so everything fits in one chest.
- * Get one from the creative tab or with /darkride kit.
+ * Get one from the creative tab or with /dreamineer kit.
  */
 public final class DreamineerChest {
 	private DreamineerChest() {

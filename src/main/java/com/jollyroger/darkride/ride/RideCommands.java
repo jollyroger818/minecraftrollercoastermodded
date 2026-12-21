@@ -32,16 +32,16 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * /darkride commands.
+ * /dreamineer commands.
  *
- *   /darkride set ...            change the ride block you're looking at
- *   /darkride setat <pos> ...    same, for a block at coordinates (handy in command blocks)
- *   /darkride car ...            control the car that @s is riding (use in trigger blocks)
- *   /darkride info | stop | leave
+ *   /dreamineer set ...            change the ride block you're looking at
+ *   /dreamineer setat <pos> ...    same, for a block at coordinates (handy in command blocks)
+ *   /dreamineer car ...            control the car that @s is riding (use in trigger blocks)
+ *   /dreamineer info | stop | leave
  */
 public final class RideCommands {
 	private static final SimpleCommandExceptionType NO_BLOCK = new SimpleCommandExceptionType(
-			Component.literal("Look at a ride block or speaker (within 10 blocks), or use /darkride setat <x y z> ..."));
+			Component.literal("Look at a ride block or speaker (within 10 blocks), or use /dreamineer setat <x y z> ..."));
 	private static final SimpleCommandExceptionType WRONG_BLOCK = new SimpleCommandExceptionType(
 			Component.literal("That setting doesn't apply to this block."));
 	private static final SimpleCommandExceptionType NO_STATION = new SimpleCommandExceptionType(
@@ -55,7 +55,10 @@ public final class RideCommands {
 	}
 
 	public static void initialize() {
-		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+			register(dispatcher, "dreamineer");
+			register(dispatcher, "darkride"); // old name, still works
+		});
 	}
 
 	@FunctionalInterface
@@ -63,8 +66,8 @@ public final class RideCommands {
 		BlockPos get(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException;
 	}
 
-	private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-		LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("darkride");
+	private static void register(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
+		LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(name);
 
 		// Anyone can get off.
 		root.then(Commands.literal("leave").executes(ctx -> {
@@ -90,13 +93,13 @@ public final class RideCommands {
 		}
 		root.then(Commands.literal("panel").then(panelPos));
 
-		// Clear every car on rides near a spot: /darkride reset [pos]
+		// Clear every car on rides near a spot: /dreamineer reset [pos]
 		root.then(Commands.literal("reset").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.executes(ctx -> resetAt(ctx, BlockPos.containing(ctx.getSource().getPosition())))
 				.then(Commands.argument("pos", BlockPosArgument.blockPos())
 						.executes(ctx -> resetAt(ctx, BlockPosArgument.getBlockPos(ctx, "pos")))));
 
-		// Board a station from a command block or button: /darkride board <station x y z> [players]
+		// Board a station from a command block or button: /dreamineer board <station x y z> [players]
 		root.then(Commands.literal("board").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.then(Commands.argument("station", BlockPosArgument.blockPos())
 						.executes(ctx -> board(ctx, java.util.List.of(ctx.getSource().getPlayerOrException())))

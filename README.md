@@ -7,12 +7,12 @@ It works alongside Axiom, so you can copy and paste whole track sections.
 ## Install
 
 1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
-   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.7.0.jar`.
+   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.7.1.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
 3. Launch the Fabric 26.4.1 profile. Everything is in the **Dreamineer Department** creative tab.
    The first item there is the **Dreamineer Chest**: place it and open it to get one of every item in the mod
    (track pieces and cart models come in two bundles inside).
-   `/darkride kit [players]` gives one too (handy in survival or on a server).
+   `/dreamineer kit [players]` gives one too (handy in survival or on a server).
 
 On a server, the server and every player need the mod.
 
@@ -24,7 +24,7 @@ On a server, the server and every player need the mod.
    block joins exactly two sides (a straight or a 90° corner) and shapes itself to the track next to it when you
    place it, so two tracks running side by side never mix. One-block climbs and drops connect automatically.
    With the wrench you can see each block's two joined sides as sparks; right-click a plain path block with the
-   wrench to pick a different shape, or use `/darkride set shape north_east` (also works on control blocks).
+   wrench to pick a different shape, or use `/dreamineer set shape north_east` (also works on control blocks).
    Blocks placed with `/fill` or Axiom that never got a shape still work: the car goes straight on, or turns onto
    track that points back at it.
 4. Swap some path blocks for control blocks (see below), for example a **Speed Block**.
@@ -36,19 +36,19 @@ On a server, the server and every player need the mod.
      board; the car leaves after the station's boarding time and the gates close again. A called car waits for the station's
      despawn time (30 seconds by default). If you're already standing on the station when the activator fires (for example it's placed right
      above the station), you're seated and leave right away. Redstone pulses also fire the activator.
-   Friends who click the same station during boarding join the same car (set seats with `/darkride set seats 2`).
+   Friends who click the same station during boarding join the same car (set seats with `/dreamineer set seats 2`).
 
 When the car reaches a station, riders get off and the car **stays parked** there for the next riders: step back
 onto the station to ride again. An empty parked car disappears after the station's despawn time
-(`/darkride set despawn 60`, or `/darkride set despawn never`; default 30 seconds). Cars don't survive a server restart.
+(`/dreamineer set despawn 60`, or `/dreamineer set despawn never`; default 30 seconds). Cars don't survive a server restart.
 
-**Unload and load stations, like a real coaster:** make one station an unload station with `/darkride set mode unload`.
+**Unload and load stations, like a real coaster:** make one station an unload station with `/dreamineer set mode unload`.
 Riders get off there, and the empty car rolls on to the next station (a normal `load` station), where it parks and
 waits for the next riders. If the path just ends, the car disappears there.
-Riders can't hop off mid-ride (the lap bar is down); `/darkride leave` gets you out.
+Riders can't hop off mid-ride (the lap bar is down); `/dreamineer leave` gets you out.
 
 **Exit Station:** riders get off there. By default the empty car then rolls on round the track back to the entrance
-station and parks for the next riders (wrench-click to switch it to "car disappears", or `/darkride set return false`).
+station and parks for the next riders (wrench-click to switch it to "car disappears", or `/dreamineer set return false`).
 
 ## Ride operation
 
@@ -59,9 +59,9 @@ station and parks for the next riders (wrench-click to switch it to "car disappe
   last one has left, and cars hold back if they get within 3 blocks of the car ahead.
 - **Ride Reset Button** (big red button): press it or power it with redstone to clear the ride: every car on the
   nearest station's ride and within 48 blocks is removed, riders get off, gates close and a shut-off ride is turned
-  back on. Press it on your way out so idle carts don't cost performance. `/darkride reset [x y z]` does the same.
+  back on. Press it on your way out so idle carts don't cost performance. `/dreamineer reset [x y z]` does the same.
 - **Lap Counter** (path block): the car disappears the Nth time it passes (riders are let off there). Wrench cycles
-  1, 2, 3, 4, 5, 10, or `/darkride set laps 7`.
+  1, 2, 3, 4, 5, 10, or `/dreamineer set laps 7`.
 
 ## Ride blocks
 
@@ -71,40 +71,40 @@ with the wrench in your off-hand you can still break and place blocks with your 
 
 | Block | What it does | Wrench cycles | Command (look at the block) |
 |---|---|---|---|
-| Ride Path | The path itself. Joins two sides like a rail. | Shape (straight or corner) | `/darkride set shape east_west` |
+| Ride Path | The path itself. Joins two sides like a rail. | Shape (straight or corner) | `/dreamineer set shape east_west` |
 | Direction Block | Forces the next step in its arrow's direction, including up and down. It's a straight piece along its arrow, so direction blocks placed side by side don't mix. | Arrow direction | - |
-| Speed Block | Car smoothly speeds up or slows down to this speed. Turns gravity off. | 1 to 24 blocks/sec | `/darkride set speed 6` |
-| Stop Block | Car waits here | 1 to 20 seconds | `/darkride set wait 5` |
-| Rotation Block | Car turns to face a direction while it keeps moving along the track | 0, ±45, ±90, ±135, 180° | `/darkride set rotate 90 2 relative` or `... absolute`, or `/darkride set look <x y z> 2` to keep facing a spot |
-| Scene Trigger Block | Runs commands as the car passes. `@s` is the rider. Separate several with `&&`. | - | `/darkride set command playsound minecraft:entity.ghast.scream master @a ~ ~ ~ && particle minecraft:soul ~ ~2 ~ 1 1 1 0.02 40` |
-| Lift Hill Block | Chain lift: pulls the car at a steady speed (with chain sounds) until the track tips downhill | 1 to 24 blocks/sec | `/darkride set speed 3` |
+| Speed Block | Car smoothly speeds up or slows down to this speed. Turns gravity off. | 1 to 24 blocks/sec | `/dreamineer set speed 6` |
+| Stop Block | Car waits here | 1 to 20 seconds | `/dreamineer set wait 5` |
+| Rotation Block | Car turns to face a direction while it keeps moving along the track | 0, ±45, ±90, ±135, 180° | `/dreamineer set rotate 90 2 relative` or `... absolute`, or `/dreamineer set look <x y z> 2` to keep facing a spot |
+| Scene Trigger Block | Runs commands as the car passes. `@s` is the rider. Separate several with `&&`. | - | `/dreamineer set command playsound minecraft:entity.ghast.scream master @a ~ ~ ~ && particle minecraft:soul ~ ~2 ~ 1 1 1 0.02 40` |
+| Lift Hill Block | Chain lift: pulls the car at a steady speed (with chain sounds) until the track tips downhill | 1 to 24 blocks/sec | `/dreamineer set speed 3` |
 | Gravity Block | Coaster physics on: faster downhill, slower uphill | - | - |
-| Loop Block | Vertical loop. The car goes up and over in a circle, then carries on from the block beside the entrance (1 block to the right by default), so continue your track from there. Give it room: the loop is twice the radius tall. | Radius 3 to 10 | `/darkride set loop 5 1` (radius, sideways shift: + right, - left) |
+| Loop Block | Vertical loop. The car goes up and over in a circle, then carries on from the block beside the entrance (1 block to the right by default), so continue your track from there. Give it room: the loop is twice the radius tall. | Radius 3 to 10 | `/dreamineer set loop 5 1` (radius, sideways shift: + right, - left) |
 | Ride Activator | Not part of the path. Walking into it (or a redstone pulse) starts a ride from the nearest station for you and everyone standing on it. | Sneak-click shows which station it starts | - |
-| Exit Station | Riders get off here; the empty car rolls back to the entrance (or disappears). | Return / disappear | `/darkride set return true` |
-| Lap Counter | Car disappears on its Nth pass. | 1 to 10 laps | `/darkride set laps 3` |
+| Exit Station | Riders get off here; the empty car rolls back to the entrance (or disappears). | Return / disappear | `/dreamineer set return true` |
+| Lap Counter | Car disappears on its Nth pass. | 1 to 10 laps | `/dreamineer set laps 3` |
 | Ride Gate | Not part of the path. An invisible two-block-tall wall that opens while a car waits at the nearest station. | - | - |
 | Animated Ride Gate | Visible one-block double swing gate (with a taller invisible collision so nobody hops it) that swings open and shut with the ride. | Look: iron, wooden, golden, queue | - |
-| Entrance Station | Boarding, start and finish. Clicking it (without the wrench) boards. | Cart model | `/darkride set cart darkride:cart/mine_train`, `set wait 5` (boarding time), `set seats 2`, `set soundtrack <sound id>`, `set camera false`, `set despawn 60` (or `never`), `set mode unload` / `set mode load`, `set cars 2` |
+| Entrance Station | Boarding, start and finish. Clicking it (without the wrench) boards. | Cart model | `/dreamineer set cart darkride:cart/mine_train`, `set wait 5` (boarding time), `set seats 2`, `set soundtrack <sound id>`, `set camera false`, `set despawn 60` (or `never`), `set mode unload` / `set mode load`, `set cars 2` |
 
-Use `/darkride setat <x y z> ...` instead of `set` to change a block by its coordinates (handy in command blocks).
+Use `/dreamineer setat <x y z> ...` instead of `set` to change a block by its coordinates (handy in command blocks).
 
 **Rotation modes**: `relative` turns the car relative to the direction of travel (90 = face right, 180 = ride backwards).
 `absolute` faces a compass angle (0 south, 90 west, 180 north, -90 east). `look` keeps the car pointed at a block as it rolls past.
-By default the rider's view turns with the car; turn that off per station with `/darkride set camera false`.
+By default the rider's view turns with the car; turn that off per station with `/dreamineer set camera false`.
 
 ### Controlling the car from a trigger block
 
 These act on the car that `@s` is riding, so they work inside trigger commands:
 
-- `/darkride car speed 2`
-- `/darkride car pause 3`
-- `/darkride car face 180 2` (relative) or `/darkride car face 90 1 absolute`
-- `/darkride car look 120 66 340 2`
+- `/dreamineer car speed 2`
+- `/dreamineer car pause 3`
+- `/dreamineer car face 180 2` (relative) or `/dreamineer car face 90 1 absolute`
+- `/dreamineer car look 120 66 340 2`
 
-`/darkride board <station x y z> [players]` puts players on a ride from a command block.
+`/dreamineer board <station x y z> [players]` puts players on a ride from a command block.
 
-Other commands: `/darkride reset [x y z]`, `/darkride info` (settings of the block you're looking at), `/darkride stop` (end every ride), `/darkride leave`.
+Other commands: `/dreamineer reset [x y z]`, `/dreamineer info` (settings of the block you're looking at), `/dreamineer stop` (end every ride), `/dreamineer leave`.
 
 ## Scenery blocks
 
@@ -120,8 +120,8 @@ Other commands: `/darkride reset [x y z]`, `/darkride info` (settings of the blo
 - **Escalator (Up)** and **Escalator (Down)**: animated stair-shaped walkways. Place a staircase of them with the
   high step uphill (face uphill when placing); the up one carries you up, the down one carries you down.
 - **Speaker**: plays a sound. Right-click to preview, power it with redstone to play once, or set a loop with the wrench
-  or `/darkride set interval 20`. Choose the sound with `/darkride set sound minecraft:ambient.cave 1.0 1.0` and the
-  range with `/darkride set range 24`. Use it for ambient zones and spooky one-shots.
+  or `/dreamineer set interval 20`. Choose the sound with `/dreamineer set sound minecraft:ambient.cave 1.0 1.0` and the
+  range with `/dreamineer set range 24`. Use it for ambient zones and spooky one-shots.
 
 ## Park train
 
@@ -152,11 +152,11 @@ Three carts ship with the mod: `darkride:cart/shell_pod`, `darkride:cart/mine_tr
 (plus `darkride:cart/none` for an invisible car).
 
 The `blockbench/` folder has a `.bbmodel` project for each one. Open it in Blockbench, reshape and repaint it, then
-**File > Export > Export Block/Item Model** over `src/main/resources/assets/darkride/models/item/cart/<name>.json`
-and save the texture over `src/main/resources/assets/darkride/textures/item/cart/<name>.png`. Push the change and GitHub
+**File > Export > Export Block/Item Model** over `src/main/resources/assets/dreamineer/models/item/cart/<name>.json`
+and save the texture over `src/main/resources/assets/dreamineer/textures/item/cart/<name>.png`. Push the change and GitHub
 rebuilds the jar.
 
-Any item model works as a cart, including ones from your own resource pack: `/darkride set cart mypack:my_cart`.
+Any item model works as a cart, including ones from your own resource pack: `/dreamineer set cart mypack:my_cart`.
 Models face **north** (front toward -Z), and model height 8 is the bottom of the path block.
 
 Custom sounds go in a resource pack as `.ogg` files; then use their ids in speakers, triggers and soundtracks.
@@ -168,6 +168,7 @@ GeckoLib animatronics. Display entities (`/summon item_display`) already work we
 
 ## For developers
 
+- The command is `/dreamineer`; the old `/darkride` still works, so existing command blocks keep running.
 - The mod's display name is Dreamineer Department, but its internal id is still `darkride` (block ids like
   `darkride:track`), so worlds built with earlier versions keep all their blocks.
 
@@ -175,5 +176,5 @@ GeckoLib animatronics. Display entities (`/summon item_display`) already work we
 - `tools/generate_assets.py` regenerates textures, models, blockstates and the Blockbench files (needs Python + Pillow).
   It overwrites hand-edited assets, so remove an entry from it before re-running if you've customised that file.
 - Code layout: `block/` blocks, `item/` the wrench, `ride/` the ride engine (`RideCar` moves one car, `RideManager`
-  ticks them, `RideCommands` is `/darkride`). Effects and entity spawning go through vanilla commands (`ride/Cmd.java`)
+  ticks them, `RideCommands` is `/dreamineer`). Effects and entity spawning go through vanilla commands (`ride/Cmd.java`)
   to keep the Minecraft-version-specific code small for future updates.

@@ -2,7 +2,7 @@ package com.jollyroger.darkride.ride;
 
 import java.util.List;
 
-/** The cart models that ship with the mod. Any other item model id works too, via /darkride set cart. */
+/** The cart models that ship with the mod. Any other item model id works too, via /dreamineer set cart. */
 public final class CartModels {
 	public static final List<String> BUILT_IN = List.of(
 			"darkride:cart/shell_pod",

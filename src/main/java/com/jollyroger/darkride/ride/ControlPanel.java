@@ -14,7 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
-/** The Control Panel's buttons. They show up in chat; clicking one runs /darkride panel ... */
+/** The Control Panel's buttons. They show up in chat; clicking one runs /dreamineer panel ... */
 public final class ControlPanel {
 	public static final int MAX_CARS = 6;
 
@@ -48,7 +48,7 @@ public final class ControlPanel {
 	}
 
 	private static MutableComponent button(BlockPos panel, String action, String label, ChatFormatting color, String hover) {
-		String cmd = "/darkride panel " + panel.getX() + " " + panel.getY() + " " + panel.getZ() + " " + action;
+		String cmd = "/dreamineer panel " + panel.getX() + " " + panel.getY() + " " + panel.getZ() + " " + action;
 		return Component.literal("[" + label + "]").withStyle(s -> s.withColor(color).withBold(true)
 				.withClickEvent(new ClickEvent.RunCommand(cmd))
 				.withHoverEvent(new HoverEvent.ShowText(Component.literal(hover))));

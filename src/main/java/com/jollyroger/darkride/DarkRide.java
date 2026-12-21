@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
  * Layout of the code (kept split so Minecraft updates touch as few files as possible):
  *  - block/  : the blocks (path blocks, speakers, walkways, escalators, decor track)
  *  - item/   : the Ride Wrench
- *  - ride/   : the ride engine (RideCar moves one car, RideManager ticks them, RideCommands = /darkride)
+ *  - ride/   : the ride engine (RideCar moves one car, RideManager ticks them, RideCommands = /dreamineer)
  */
 public class DarkRide implements ModInitializer {
 	public static final String MOD_ID = "darkride";

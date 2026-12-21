@@ -133,7 +133,7 @@ public class TrackBlockEntity extends BlockEntity {
 					+ (onboardSound.isEmpty() ? "" : ", soundtrack " + onboardSound)
 					+ (cameraFollow ? "" : ", camera follow off")
 					+ (carts > 1 ? ", " + carts + " cars" : "") + (paused ? ", SHUT OFF" : "");
-			case TRIGGER -> command.isEmpty() ? "Trigger block: no command yet (/darkride set command ...)" : "Trigger block: " + command;
+			case TRIGGER -> command.isEmpty() ? "Trigger block: no command yet (/dreamineer set command ...)" : "Trigger block: " + command;
 		};
 	}
 

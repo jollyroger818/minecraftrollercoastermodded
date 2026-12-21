@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /** Keeps track of every running ride car and moves them each server tick. */
 public final class RideManager {
@@ -107,6 +108,12 @@ public final class RideManager {
 	 * onto the station.
 	 */
 	public static void dispatch(ServerLevel level, BlockPos station, ServerPlayer stepper) {
+		if (isPaused(level, station)) {
+			if (stepper != null) {
+				stepper.sendOverlayMessage(Component.literal("This ride is shut off."));
+			}
+			return;
+		}
 		List<ServerPlayer> onStation = new ArrayList<>();
 		for (ServerPlayer p : level.players()) {
 			if (isOnStation(p, station) && p.getVehicle() == null && carOf(p) == null) {
@@ -137,6 +144,10 @@ public final class RideManager {
 		int r = RideActivatorBlock.SEARCH_RADIUS;
 		for (BlockPos p : BlockPos.betweenClosed(station.offset(-r, -r, -r), station.offset(r, r, r))) {
 			BlockState state = level.getBlockState(p);
+			if (state.getBlock() instanceof com.jollyroger.darkride.block.AnimatedGateBlock) {
+				com.jollyroger.darkride.block.AnimatedGateBlock.setOpen(level, p.immutable(), state, open);
+				continue;
+			}
 			if (state.getBlock() instanceof RideGateBlock && state.getValue(RideGateBlock.OPEN) != open) {
 				level.setBlock(p, state.setValue(RideGateBlock.OPEN, open), net.minecraft.world.level.block.Block.UPDATE_ALL);
 			}
@@ -162,7 +173,123 @@ public final class RideManager {
 		return null;
 	}
 
+	/** Stations whose ride runs several cars and may need another one sent to the station. */
+	private static final java.util.Set<BlockPos> REFILL = new java.util.HashSet<>();
+
+	static void departed(RideCar car) {
+		if (car.level.isLoaded(car.home) && car.level.getBlockEntity(car.home) instanceof TrackBlockEntity be && be.carts > 1) {
+			REFILL.add(car.home);
+		}
+	}
+
+	/** True if the ride this station belongs to was shut off from a Control Panel. */
+	static boolean isPaused(ServerLevel level, BlockPos station) {
+		return level.isLoaded(station) && level.getBlockEntity(station) instanceof TrackBlockEntity be && be.paused;
+	}
+
+	/** True if another car is close ahead of this one, so it should hold back. */
+	static boolean blocked(RideCar car) {
+		Vec3 pos = car.position();
+		Vec3 dir = car.heading();
+		if (dir == Vec3.ZERO) {
+			return false;
+		}
+		for (RideCar other : CARS) {
+			if (other == car || other.finished() || other.level != car.level) {
+				continue;
+			}
+			Vec3 d = other.position().subtract(pos);
+			double dist = d.length();
+			if (dist > 0.01 && dist < CAR_GAP && dir.dot(d) > 0.6 * dist) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static final double CAR_GAP = 3.0;
+
+	/** Cars on this ride (sent to this station). */
+	static int carsOn(ServerLevel level, BlockPos home) {
+		int n = 0;
+		for (RideCar car : CARS) {
+			if (!car.finished() && car.level == level && car.home.equals(home)) {
+				n++;
+			}
+		}
+		return n;
+	}
+
+	/** Sends a new car to each multi-car ride's station once the last one has pulled away. */
+	private static void refill(MinecraftServer server) {
+		for (ServerLevel level : server.getAllLevels()) {
+			for (BlockPos station : List.copyOf(REFILL)) {
+				if (!level.isLoaded(station) || !(level.getBlockEntity(station) instanceof TrackBlockEntity be)) {
+					continue;
+				}
+				if (be.paused) {
+					continue;
+				}
+				if (carsOn(level, station) >= be.carts) {
+					REFILL.remove(station);
+					continue;
+				}
+				boolean clear = true;
+				for (RideCar car : CARS) {
+					if (car.level == level && !car.finished() && car.position().distanceTo(Vec3.atCenterOf(station)) < CAR_GAP + 1) {
+						clear = false;
+						break;
+					}
+				}
+				if (clear) {
+					RideCar car = callCar(level, station);
+					if (car != null && car.home.equals(station) && carsOn(level, station) >= be.carts) {
+						REFILL.remove(station);
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * Ride Reset / emergency stop: removes every car on rides near this spot (riders are let off where they are)
+	 * and closes the gates.
+	 */
+	public static int reset(ServerLevel level, BlockPos at, BlockPos station) {
+		int n = 0;
+		Vec3 c = Vec3.atCenterOf(at);
+		for (RideCar car : List.copyOf(CARS)) {
+			if (car.level != level || car.finished()) {
+				continue;
+			}
+			boolean mine = (station != null && (car.home.equals(station) || car.station.equals(station)))
+					|| car.position().distanceTo(c) < RESET_RADIUS
+					|| Vec3.atCenterOf(car.home).distanceTo(c) < RESET_RADIUS;
+			if (mine) {
+				car.end();
+				n++;
+			}
+		}
+		CARS.removeIf(RideCar::finished);
+		REFILL.removeIf(p -> Vec3.atCenterOf(p).distanceTo(c) < RESET_RADIUS || p.equals(station));
+		if (station != null) {
+			setGates(level, station, false);
+		}
+		return n;
+	}
+
+	private static final double RESET_RADIUS = 48;
+
+	static void setCartModel(ServerLevel level, BlockPos home, String cartModel) {
+		for (RideCar car : CARS) {
+			if (car.level == level && !car.finished() && car.home.equals(home)) {
+				car.setCartModel(cartModel);
+			}
+		}
+	}
+
 	public static int stopAll() {
+		REFILL.clear();
 		int n = CARS.size();
 		for (RideCar car : CARS) {
 			car.end();
@@ -184,6 +311,9 @@ public final class RideManager {
 			car.tick();
 		}
 		CARS.removeIf(RideCar::finished);
+		if (!REFILL.isEmpty() && tickCount % 10 == 0) {
+			refill(server);
+		}
 
 		// Anyone who steps onto a station while a car waits there gets on. Only stepping ON counts,
 		// so riders who just got off at the station aren't put straight back on.
@@ -238,6 +368,14 @@ public final class RideManager {
 					double cx = p.getX() + 0.5, cy = p.getY() + 0.5, cz = p.getZ() + 0.5;
 					level.sendParticles(player, new BlockParticleOption(ParticleTypes.BLOCK_MARKER, state), true, false,
 							cx, cy, cz, 1, 0, 0, 0, 0);
+					if (track.kind() != TrackKind.DIRECTION && track.kind() != TrackKind.STATION) {
+						// Show which two sides this path block joins, like a rail.
+						com.jollyroger.darkride.block.TrackConn conn = com.jollyroger.darkride.block.Tracks.connection(state);
+						for (Direction d : new Direction[] {conn.a, conn.b}) {
+							level.sendParticles(player, ParticleTypes.ELECTRIC_SPARK, true, false,
+									cx + d.getStepX() * 0.4, cy - 0.3, cz + d.getStepZ() * 0.4, 1, 0, 0, 0, 0);
+						}
+					}
 					if (track.kind() == TrackKind.DIRECTION || track.kind() == TrackKind.STATION) {
 						Direction d = state.getValue(FacingTrackBlock.FACING);
 						for (int i = 1; i <= 3; i++) {

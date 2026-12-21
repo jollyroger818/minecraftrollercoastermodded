@@ -119,6 +119,14 @@ def track_icons():
     d.line([6, 7, 13, 7], fill=W)
     d.polygon([(11, 5), (14, 7.5), (11, 10)], fill=W)
     icons["exit_station"] = img
+
+    img, d = icon_base((15, 70, 40, 255), (120, 240, 140, 255))
+    d.ellipse([2, 2, 13, 13], outline=W, width=2)
+    d.polygon([(11, 0), (15, 3), (11, 5)], fill=W)
+    d.rectangle([6, 5, 9, 6], fill=W)
+    d.rectangle([7, 5, 8, 11], fill=W)
+    d.rectangle([6, 10, 9, 11], fill=W)
+    icons["lap_counter"] = img
     return icons
 
 
@@ -499,7 +507,8 @@ def decor_slope(style):
 # --------------------------------------------------------------------------- main
 
 TRACK_KINDS = ["track", "direction_track", "speed_track", "rotation_track", "stop_track",
-               "station_track", "trigger_track", "lift_track", "gravity_track", "loop_track", "exit_station"]
+               "station_track", "trigger_track", "lift_track", "gravity_track", "loop_track", "exit_station",
+               "lap_counter"]
 HORIZONTAL_Y = {"north": 0, "east": 90, "south": 180, "west": 270}
 
 
@@ -531,9 +540,10 @@ def main():
                                                 "textures": {"layer0": f"{NS}:block/{kind}"}})
         item_def(kind, f"{NS}:item/{kind}")
     names = {"track": "Ride Path", "direction_track": "Direction Block", "speed_track": "Speed Block",
-             "rotation_track": "Rotation Block", "stop_track": "Stop Block", "station_track": "Station Block",
+             "rotation_track": "Rotation Block", "stop_track": "Stop Block", "station_track": "Entrance Station",
              "trigger_track": "Scene Trigger Block", "lift_track": "Lift Hill Block", "gravity_track": "Gravity Block",
-             "ride_activator": "Ride Activator", "ride_gate": "Ride Gate", "loop_track": "Loop Block", "exit_station": "Exit Station"}
+             "ride_activator": "Ride Activator", "ride_gate": "Ride Gate", "loop_track": "Loop Block", "exit_station": "Exit Station",
+             "lap_counter": "Lap Counter"}
     for k, v in names.items():
         lang[f"block.darkride.{k}"] = v
 
@@ -664,6 +674,90 @@ def main():
         },
     })
     item_def("dreamineer_chest", f"{NS}:item/dreamineer_chest")
+
+    # Ride Reset button and Control Panel (palette-textured models, rotate with facing)
+    cpal = ["#3a3d44", "#55595f", "#2a2c30", "#d4af37", "#d02020", "#ff6050", "#2eb84a", "#f0c419",
+            "#1a2a4a", "#40e0ff", "#c8ccd2", "#101010", "#ffffff", "#7a1010", "#0f5a2a", "#8a6a00"]
+    save_png(palette_texture(cpal), "textures/block/controls.png")
+
+    def cbox(frm, to, color):
+        return {"from": frm, "to": to, "faces": faces_for(color)}
+    control_models = {
+        "ride_reset": [
+            cbox([3, 0, 3], [13, 6, 13], 0),
+            cbox([3.5, 6, 3.5], [12.5, 7, 12.5], 7),
+            cbox([5, 7, 5], [11, 9, 11], 4),
+            cbox([6, 9, 6], [10, 10, 10], 5),
+            cbox([2.75, 2, 2.75], [13.25, 3, 13.25], 11),
+        ],
+        "control_panel": [
+            cbox([1, 0, 1], [15, 10, 15], 0),
+            cbox([0.75, 10, 0.75], [15.25, 11, 15.25], 10),
+            cbox([1, 11, 1], [15, 12, 15], 2),
+            cbox([2.5, 12, 2.5], [13.5, 12.25, 7.5], 8),
+            cbox([3, 12.25, 3], [13, 12.5, 7], 9),
+            cbox([3, 12, 9.5], [5, 13, 11.5], 6),
+            cbox([6.5, 12, 9.5], [8.5, 13, 11.5], 7),
+            cbox([10.5, 12, 9], [13.5, 13, 12], 15),
+            cbox([11, 13, 9.5], [13, 14, 11.5], 4),
+            cbox([1, 4, 0.5], [15, 5, 1], 3),
+        ],
+    }
+    for name, elements in control_models.items():
+        write_json(f"models/block/{name}.json", {
+            "textures": {"0": f"{NS}:block/controls", "particle": f"{NS}:block/controls"},
+            "elements": elements,
+            "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625]}},
+        })
+        write_json(f"blockstates/{name}.json", {"multipart": [
+            {"when": {"facing": d}, "apply": {"model": f"{NS}:block/{name}", **({"y": y} if y else {})}}
+            for d, y in HORIZONTAL_Y.items()]})
+        item_def(name, f"{NS}:block/{name}")
+    # Animated swing gate: 4 looks x 5 swing stages (0 = shut, 4 = fully open)
+    gate_pals = {
+        "iron": ["#4a4d52", "#8a8f96", "#b8bcc2", "#2a2c30"],
+        "wooden": ["#5a3a1e", "#8a5a30", "#b07a45", "#3a2410"],
+        "golden": ["#6b35c0", "#d4af37", "#f5d76e", "#4a1f8a"],
+        "queue": ["#2a2c30", "#d02020", "#f0f0f0", "#101010"],
+    }
+    for style, pal in gate_pals.items():
+        save_png(palette_texture(pal + ["#000000"] * 12), f"textures/block/gate_{style}.png")
+        for stage in range(5):
+            ang = 22.5 * stage
+            def leaf(x0, x1, hinge, sign):
+                rot = {"origin": [hinge, 8, 8], "axis": "y", "angle": sign * ang} if stage else None
+                parts = [
+                    ([x0, 2, 7.5], [x1, 4, 8.5], 1), ([x0, 11, 7.5], [x1, 13, 8.5], 1),
+                    ([min(x0, x1) + 2, 4, 7.75], [min(x0, x1) + 3, 11, 8.25], 2),
+                    ([max(x0, x1) - 3, 4, 7.75], [max(x0, x1) - 2, 11, 8.25], 2),
+                    ([(x0 + x1) / 2 - 0.5, 4, 7.75], [(x0 + x1) / 2 + 0.5, 11, 8.25], 2),
+                    ([8 - 0.75 if hinge < 8 else 8, 1, 7.25], [8 if hinge < 8 else 8.75, 14, 8.75], 3),
+                ]
+                out = []
+                for frm, to, c in parts:
+                    e = {"from": frm, "to": to, "faces": faces_for(c)}
+                    if rot:
+                        e["rotation"] = rot
+                    out.append(e)
+                return out
+            elements = [cbox([0, 0, 6.5], [1.5, 16, 9.5], 0), cbox([14.5, 0, 6.5], [16, 16, 9.5], 0),
+                        cbox([-0.25, 15, 6.25], [1.75, 16.5, 9.75], 3), cbox([14.25, 15, 6.25], [16.25, 16.5, 9.75], 3)]
+            elements += leaf(1.5, 8, 1.5, 1) + leaf(8, 14.5, 14.5, -1)
+            write_json(f"models/block/gate/{style}_{stage}.json", {
+                "textures": {"0": f"{NS}:block/gate_{style}", "particle": f"{NS}:block/gate_{style}"},
+                "elements": elements,
+                "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625]}},
+            })
+    variants = {}
+    for d, y in HORIZONTAL_Y.items():
+        for style in gate_pals:
+            for stage in range(5):
+                variants[f"facing={d},stage={stage},style={style}"] = {"model": f"{NS}:block/gate/{style}_{stage}", **({"y": y} if y else {})}
+    write_json("blockstates/animated_gate.json", {"variants": variants})
+    item_def("animated_gate", f"{NS}:block/gate/iron_0")
+    lang["block.darkride.animated_gate"] = "Animated Ride Gate"
+    lang["block.darkride.ride_reset"] = "Ride Reset Button"
+    lang["block.darkride.control_panel"] = "Ride Control Panel"
 
     write_json("lang/en_us.json", dict(sorted(lang.items())))
 

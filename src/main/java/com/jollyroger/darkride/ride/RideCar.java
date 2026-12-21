@@ -47,6 +47,8 @@ public class RideCar {
 	final ServerLevel level;
 	/** The station the car is parked at, or last left from. */
 	BlockPos station;
+	/** The station this car was first sent to (its ride). */
+	final BlockPos home;
 	final String tag;
 	private Entity vehicle;
 	private Entity model;
@@ -100,6 +102,7 @@ public class RideCar {
 	RideCar(ServerLevel level, BlockPos station, TrackBlockEntity settings, Direction leaveDirection) {
 		this.level = level;
 		this.station = station.immutable();
+		this.home = this.station;
 		this.tag = "darkride_" + id.toString().substring(0, 8);
 		this.from = this.station;
 		this.to = this.station;
@@ -114,6 +117,17 @@ public class RideCar {
 	}
 
 	private net.minecraft.core.Vec3i lastStep;
+	/** How many times this car has passed each Lap Counter. */
+	private final java.util.Map<BlockPos, Integer> laps = new java.util.HashMap<>();
+
+	/** Which way the car is heading, for keeping cars apart. */
+	Vec3 heading() {
+		Vec3 d = segmentVector();
+		if (d.lengthSqr() < 1e-6) {
+			d = new Vec3(lastStep.getX(), lastStep.getY(), lastStep.getZ());
+		}
+		return d.lengthSqr() < 1e-6 ? Vec3.ZERO : d.normalize();
+	}
 
 	/** Takes seats, boarding time, despawn time, soundtrack and camera setting from a station. */
 	private void applyStation(TrackBlockEntity settings) {
@@ -229,6 +243,11 @@ public class RideCar {
 		if (finished) {
 			return;
 		}
+		if (RideManager.isPaused(level, station)) {
+			// Ride shut off from a Control Panel: everything holds where it is.
+			updateFacing();
+			return;
+		}
 
 		if (boarding && riders.isEmpty()) {
 			// A parked car waits at the station for riders, then disappears after the station's despawn time.
@@ -246,6 +265,7 @@ public class RideCar {
 		if (boarding) {
 			boarding = false;
 			RideManager.setGates(level, station, false);
+			RideManager.departed(this);
 			BlockPos first = chooseNext(station, lastStep);
 			if (first == null) {
 				for (ServerPlayer p : riders) {
@@ -257,6 +277,13 @@ public class RideCar {
 			to = first;
 			t = 0;
 			speed = 0;
+		}
+
+		if (!looping && RideManager.blocked(this)) {
+			// Another car is just ahead: hold back until it moves on.
+			speed = 0;
+			updateFacing();
+			return;
 		}
 
 		if (looping) {
@@ -345,6 +372,7 @@ public class RideCar {
 					state.getBlock().getDescriptionId(), String.format("%.2f", speed), String.format("%.1f", yaw), gravity, onLift);
 		}
 		net.minecraft.core.Vec3i preferred = lastStep;
+		Direction forced = null;
 		if (state.getBlock() instanceof TrackBlock track && level.getBlockEntity(here) instanceof TrackBlockEntity be) {
 			TrackKind kind = track.kind();
 			switch (kind) {
@@ -370,7 +398,11 @@ public class RideCar {
 					Entity as = firstRider();
 					Cmd.run(level, as != null ? as : vehicle, net.minecraft.world.phys.Vec3.atCenterOf(here), be.command);
 				}
-				case DIRECTION -> preferred = state.getValue(FacingTrackBlock.FACING).getUnitVec3i();
+				case DIRECTION -> {
+					Direction f = state.getValue(FacingTrackBlock.FACING);
+					preferred = f.getUnitVec3i();
+					forced = f;
+				}
 				case LOOP -> {
 					startLoop(here, be);
 					if (looping) {
@@ -379,9 +411,19 @@ public class RideCar {
 					}
 				}
 				case EXIT -> {
-					// Exit station: riders get off and the car disappears.
-					end();
-					return;
+					// Exit station: riders get off. The empty car either rolls back round to the entrance or disappears.
+					unloadRiders();
+					if (!be.returnCar) {
+						end();
+						return;
+					}
+				}
+				case LAP -> {
+					int n = laps.merge(here.immutable(), 1, Integer::sum);
+					if (n >= Math.max(1, be.laps)) {
+						end();
+						return;
+					}
 				}
 				case STATION -> {
 					if (stepsTaken > 1) {
@@ -391,6 +433,7 @@ public class RideCar {
 							return;
 						}
 						// Unload station: riders got off; the empty car rolls on to the next (boarding) station.
+						forced = state.getValue(FacingTrackBlock.FACING);
 					}
 				}
 				default -> {
@@ -398,7 +441,10 @@ public class RideCar {
 			}
 		}
 
-		BlockPos next = chooseNext(here, preferred);
+		BlockPos next = forced != null && forced.getAxis().isHorizontal() ? railNeighbour(here, forced) : null;
+		if (next == null) {
+			next = chooseNext(here, preferred);
+		}
 		if (next == null) {
 			// End of the line.
 			end();
@@ -417,6 +463,85 @@ public class RideCar {
 	 * then continue up/down slopes, then diagonals, then 90° turns. Never reverses.
 	 */
 	private BlockPos chooseNext(BlockPos here, net.minecraft.core.Vec3i pref) {
+		BlockPos rail = railNext(here, pref);
+		if (rail != null) {
+			return rail;
+		}
+		return looseNext(here, pref);
+	}
+
+	/**
+	 * Rail rules: each path block joins exactly two sides (its straight or curve shape), so the car
+	 * leaves through the side it didn't come in from and never hops onto track running beside it.
+	 */
+	private BlockPos railNext(BlockPos here, net.minecraft.core.Vec3i pref) {
+		BlockState state = level.getBlockState(here);
+		if (!(state.getBlock() instanceof TrackBlock)) {
+			return null;
+		}
+		if (pref.getX() == 0 && pref.getZ() == 0) {
+			return null; // climbing straight up or down: no rail shape applies
+		}
+		Direction travel = Math.abs(pref.getX()) >= Math.abs(pref.getZ())
+				? (pref.getX() > 0 ? Direction.EAST : Direction.WEST)
+				: (pref.getZ() > 0 ? Direction.SOUTH : Direction.NORTH);
+		com.jollyroger.darkride.block.TrackConn conn = com.jollyroger.darkride.block.Tracks.connection(state);
+		Direction exit;
+		if (conn.has(travel.getOpposite())) {
+			exit = conn.a == travel.getOpposite() ? conn.b : conn.a;
+		} else if (conn.has(travel)) {
+			exit = travel;
+		} else {
+			return lenientNext(here, travel);
+		}
+		BlockPos next = railNeighbour(here, exit);
+		return next != null ? next : lenientNext(here, travel);
+	}
+
+	/**
+	 * This block's shape doesn't lead anywhere (e.g. it was placed by /fill or a building tool and never shaped):
+	 * go straight on if there's track, else turn onto track that points back at us or has a loose end.
+	 * Track that's already joined up on both sides (a parallel line) is never jumped onto.
+	 */
+	private BlockPos lenientNext(BlockPos here, Direction travel) {
+		BlockPos ahead = railNeighbour(here, travel);
+		if (ahead != null) {
+			return ahead;
+		}
+		Direction[] sides = {travel.getClockWise(), travel.getCounterClockWise()};
+		for (Direction side : sides) {
+			BlockPos n = railNeighbour(here, side);
+			if (n != null && com.jollyroger.darkride.block.Tracks.connection(level.getBlockState(n)).has(side.getOpposite())) {
+				return n;
+			}
+		}
+		for (Direction side : sides) {
+			BlockPos n = railNeighbour(here, side);
+			if (n != null && !com.jollyroger.darkride.block.Tracks.fullyConnected(level, n, level.getBlockState(n))) {
+				return n;
+			}
+		}
+		return null;
+	}
+
+	/** The next path block out of side `exit`: level, one up or one down. */
+	private BlockPos railNeighbour(BlockPos here, Direction exit) {
+		Direction up = com.jollyroger.darkride.block.Tracks.ascending(level.getBlockState(here));
+		boolean preferUp = exit == up || lastStep.getY() > 0;
+		BlockPos side = here.relative(exit);
+		BlockPos[] order = preferUp
+				? new BlockPos[] {side.above(), side, side.below()}
+				: lastStep.getY() < 0 ? new BlockPos[] {side.below(), side, side.above()} : new BlockPos[] {side, side.above(), side.below()};
+		for (BlockPos c : order) {
+			if (!recent.contains(c) && level.getBlockState(c).getBlock() instanceof TrackBlock) {
+				return c;
+			}
+		}
+		return null;
+	}
+
+	/** Old free-form search, used only where rail rules find nothing (vertical track, track ends). Only straight on or up/down. */
+	private BlockPos looseNext(BlockPos here, net.minecraft.core.Vec3i pref) {
 		double phx = pref.getX(), phz = pref.getZ();
 		double hl = Math.sqrt(phx * phx + phz * phz);
 		if (hl > 0) {
@@ -438,8 +563,8 @@ public class RideCar {
 					}
 					double ol = Math.sqrt(dx * dx + dz * dz);
 					double dot = ol == 0 ? 0 : (dx * phx + dz * phz) / ol;
-					if (hl > 0 && dot < -0.1) {
-						continue; // never go backwards
+					if (hl > 0 && dot < 0.5 && ol > 0) {
+						continue; // never go backwards or jump sideways onto other track
 					}
 					double score = dot * 4 + dy * py * 1.0 - Math.abs(dy) * 0.5;
 					if (hl == 0 && ol == 0) {
@@ -669,6 +794,7 @@ public class RideCar {
 		rotateOffset = 0;
 		rotating = false;
 		recent.clear();
+		laps.clear();
 		stepsTaken = 0;
 		idleTicks = 0;
 		waitTicks = 0;
@@ -707,7 +833,16 @@ public class RideCar {
 		}
 	}
 
-	String debugState() {
+	/** Swaps the cart model on a running car (Control Panel). "none" takes effect on the next car. */
+	void setCartModel(String cartModel) {
+		if (model == null || model.isRemoved() || cartModel.isEmpty() || cartModel.equals("darkride:cart/none")) {
+			return;
+		}
+		Cmd.run(level, null, model.position(), "data merge entity " + model.getStringUUID()
+				+ " {item:{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":\"" + cartModel + "\"}}}");
+	}
+
+		String debugState() {
 		Vec3 p = position();
 		return String.format("pos=(%.2f, %.2f, %.2f) yaw=%.1f pitch=%.1f", p.x, p.y, p.z, yaw, pitch);
 	}

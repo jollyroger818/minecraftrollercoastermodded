@@ -1,0 +1,304 @@
+{
+  "variants": {
+    "facing=north,stage=0,style=iron": {
+      "model": "darkride:block/gate/iron_0"
+    },
+    "facing=north,stage=1,style=iron": {
+      "model": "darkride:block/gate/iron_1"
+    },
+    "facing=north,stage=2,style=iron": {
+      "model": "darkride:block/gate/iron_2"
+    },
+    "facing=north,stage=3,style=iron": {
+      "model": "darkride:block/gate/iron_3"
+    },
+    "facing=north,stage=4,style=iron": {
+      "model": "darkride:block/gate/iron_4"
+    },
+    "facing=north,stage=0,style=wooden": {
+      "model": "darkride:block/gate/wooden_0"
+    },
+    "facing=north,stage=1,style=wooden": {
+      "model": "darkride:block/gate/wooden_1"
+    },
+    "facing=north,stage=2,style=wooden": {
+      "model": "darkride:block/gate/wooden_2"
+    },
+    "facing=north,stage=3,style=wooden": {
+      "model": "darkride:block/gate/wooden_3"
+    },
+    "facing=north,stage=4,style=wooden": {
+      "model": "darkride:block/gate/wooden_4"
+    },
+    "facing=north,stage=0,style=golden": {
+      "model": "darkride:block/gate/golden_0"
+    },
+    "facing=north,stage=1,style=golden": {
+      "model": "darkride:block/gate/golden_1"
+    },
+    "facing=north,stage=2,style=golden": {
+      "model": "darkride:block/gate/golden_2"
+    },
+    "facing=north,stage=3,style=golden": {
+      "model": "darkride:block/gate/golden_3"
+    },
+    "facing=north,stage=4,style=golden": {
+      "model": "darkride:block/gate/golden_4"
+    },
+    "facing=north,stage=0,style=queue": {
+      "model": "darkride:block/gate/queue_0"
+    },
+    "facing=north,stage=1,style=queue": {
+      "model": "darkride:block/gate/queue_1"
+    },
+    "facing=north,stage=2,style=queue": {
+      "model": "darkride:block/gate/queue_2"
+    },
+    "facing=north,stage=3,style=queue": {
+      "model": "darkride:block/gate/queue_3"
+    },
+    "facing=north,stage=4,style=queue": {
+      "model": "darkride:block/gate/queue_4"
+    },
+    "facing=east,stage=0,style=iron": {
+      "model": "darkride:block/gate/iron_0",
+      "y": 90
+    },
+    "facing=east,stage=1,style=iron": {
+      "model": "darkride:block/gate/iron_1",
+      "y": 90
+    },
+    "facing=east,stage=2,style=iron": {
+      "model": "darkride:block/gate/iron_2",
+      "y": 90
+    },
+    "facing=east,stage=3,style=iron": {
+      "model": "darkride:block/gate/iron_3",
+      "y": 90
+    },
+    "facing=east,stage=4,style=iron": {
+      "model": "darkride:block/gate/iron_4",
+      "y": 90
+    },
+    "facing=east,stage=0,style=wooden": {
+      "model": "darkride:block/gate/wooden_0",
+      "y": 90
+    },
+    "facing=east,stage=1,style=wooden": {
+      "model": "darkride:block/gate/wooden_1",
+      "y": 90
+    },
+    "facing=east,stage=2,style=wooden": {
+      "model": "darkride:block/gate/wooden_2",
+      "y": 90
+    },
+    "facing=east,stage=3,style=wooden": {
+      "model": "darkride:block/gate/wooden_3",
+      "y": 90
+    },
+    "facing=east,stage=4,style=wooden": {
+      "model": "darkride:block/gate/wooden_4",
+      "y": 90
+    },
+    "facing=east,stage=0,style=golden": {
+      "model": "darkride:block/gate/golden_0",
+      "y": 90
+    },
+    "facing=east,stage=1,style=golden": {
+      "model": "darkride:block/gate/golden_1",
+      "y": 90
+    },
+    "facing=east,stage=2,style=golden": {
+      "model": "darkride:block/gate/golden_2",
+      "y": 90
+    },
+    "facing=east,stage=3,style=golden": {
+      "model": "darkride:block/gate/golden_3",
+      "y": 90
+    },
+    "facing=east,stage=4,style=golden": {
+      "model": "darkride:block/gate/golden_4",
+      "y": 90
+    },
+    "facing=east,stage=0,style=queue": {
+      "model": "darkride:block/gate/queue_0",
+      "y": 90
+    },
+    "facing=east,stage=1,style=queue": {
+      "model": "darkride:block/gate/queue_1",
+      "y": 90
+    },
+    "facing=east,stage=2,style=queue": {
+      "model": "darkride:block/gate/queue_2",
+      "y": 90
+    },
+    "facing=east,stage=3,style=queue": {
+      "model": "darkride:block/gate/queue_3",
+      "y": 90
+    },
+    "facing=east,stage=4,style=queue": {
+      "model": "darkride:block/gate/queue_4",
+      "y": 90
+    },
+    "facing=south,stage=0,style=iron": {
+      "model": "darkride:block/gate/iron_0",
+      "y": 180
+    },
+    "facing=south,stage=1,style=iron": {
+      "model": "darkride:block/gate/iron_1",
+      "y": 180
+    },
+    "facing=south,stage=2,style=iron": {
+      "model": "darkride:block/gate/iron_2",
+      "y": 180
+    },
+    "facing=south,stage=3,style=iron": {
+      "model": "darkride:block/gate/iron_3",
+      "y": 180
+    },
+    "facing=south,stage=4,style=iron": {
+      "model": "darkride:block/gate/iron_4",
+      "y": 180
+    },
+    "facing=south,stage=0,style=wooden": {
+      "model": "darkride:block/gate/wooden_0",
+      "y": 180
+    },
+    "facing=south,stage=1,style=wooden": {
+      "model": "darkride:block/gate/wooden_1",
+      "y": 180
+    },
+    "facing=south,stage=2,style=wooden": {
+      "model": "darkride:block/gate/wooden_2",
+      "y": 180
+    },
+    "facing=south,stage=3,style=wooden": {
+      "model": "darkride:block/gate/wooden_3",
+      "y": 180
+    },
+    "facing=south,stage=4,style=wooden": {
+      "model": "darkride:block/gate/wooden_4",
+      "y": 180
+    },
+    "facing=south,stage=0,style=golden": {
+      "model": "darkride:block/gate/golden_0",
+      "y": 180
+    },
+    "facing=south,stage=1,style=golden": {
+      "model": "darkride:block/gate/golden_1",
+      "y": 180
+    },
+    "facing=south,stage=2,style=golden": {
+      "model": "darkride:block/gate/golden_2",
+      "y": 180
+    },
+    "facing=south,stage=3,style=golden": {
+      "model": "darkride:block/gate/golden_3",
+      "y": 180
+    },
+    "facing=south,stage=4,style=golden": {
+      "model": "darkride:block/gate/golden_4",
+      "y": 180
+    },
+    "facing=south,stage=0,style=queue": {
+      "model": "darkride:block/gate/queue_0",
+      "y": 180
+    },
+    "facing=south,stage=1,style=queue": {
+      "model": "darkride:block/gate/queue_1",
+      "y": 180
+    },
+    "facing=south,stage=2,style=queue": {
+      "model": "darkride:block/gate/queue_2",
+      "y": 180
+    },
+    "facing=south,stage=3,style=queue": {
+      "model": "darkride:block/gate/queue_3",
+      "y": 180
+    },
+    "facing=south,stage=4,style=queue": {
+      "model": "darkride:block/gate/queue_4",
+      "y": 180
+    },
+    "facing=west,stage=0,style=iron": {
+      "model": "darkride:block/gate/iron_0",
+      "y": 270
+    },
+    "facing=west,stage=1,style=iron": {
+      "model": "darkride:block/gate/iron_1",
+      "y": 270
+    },
+    "facing=west,stage=2,style=iron": {
+      "model": "darkride:block/gate/iron_2",
+      "y": 270
+    },
+    "facing=west,stage=3,style=iron": {
+      "model": "darkride:block/gate/iron_3",
+      "y": 270
+    },
+    "facing=west,stage=4,style=iron": {
+      "model": "darkride:block/gate/iron_4",
+      "y": 270
+    },
+    "facing=west,stage=0,style=wooden": {
+      "model": "darkride:block/gate/wooden_0",
+      "y": 270
+    },
+    "facing=west,stage=1,style=wooden": {
+      "model": "darkride:block/gate/wooden_1",
+      "y": 270
+    },
+    "facing=west,stage=2,style=wooden": {
+      "model": "darkride:block/gate/wooden_2",
+      "y": 270
+    },
+    "facing=west,stage=3,style=wooden": {
+      "model": "darkride:block/gate/wooden_3",
+      "y": 270
+    },
+    "facing=west,stage=4,style=wooden": {
+      "model": "darkride:block/gate/wooden_4",
+      "y": 270
+    },
+    "facing=west,stage=0,style=golden": {
+      "model": "darkride:block/gate/golden_0",
+      "y": 270
+    },
+    "facing=west,stage=1,style=golden": {
+      "model": "darkride:block/gate/golden_1",
+      "y": 270
+    },
+    "facing=west,stage=2,style=golden": {
+      "model": "darkride:block/gate/golden_2",
+      "y": 270
+    },
+    "facing=west,stage=3,style=golden": {
+      "model": "darkride:block/gate/golden_3",
+      "y": 270
+    },
+    "facing=west,stage=4,style=golden": {
+      "model": "darkride:block/gate/golden_4",
+      "y": 270
+    },
+    "facing=west,stage=0,style=queue": {
+      "model": "darkride:block/gate/queue_0",
+      "y": 270
+    },
+    "facing=west,stage=1,style=queue": {
+      "model": "darkride:block/gate/queue_1",
+      "y": 270
+    },
+    "facing=west,stage=2,style=queue": {
+      "model": "darkride:block/gate/queue_2",
+      "y": 270
+    },
+    "facing=west,stage=3,style=queue": {
+      "model": "darkride:block/gate/queue_3",
+      "y": 270
+    },
+    "facing=west,stage=4,style=queue": {
+      "model": "darkride:block/gate/queue_4",
+      "y": 270
+    }
+  }
+}

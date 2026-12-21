@@ -26,6 +26,7 @@ public class RideWrenchItem extends Item {
 	private static final double[] SPEEDS = {1, 2, 3, 4, 6, 8, 12, 16, 24};
 	private static final double[] WAITS = {1, 2, 3, 5, 8, 10, 15, 20};
 	private static final double[] ANGLES = {0, 45, 90, 135, 180, -135, -90, -45};
+	private static final double[] LAPS = {1, 2, 3, 4, 5, 10};
 	private static final double[] LOOP_RADII = {3, 4, 5, 6, 8, 10};
 	private static final double[] INTERVALS = {0, 2, 5, 10, 20, 30, 60};
 	private static final Direction[] DIRECTIONS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.UP, Direction.DOWN};
@@ -41,7 +42,8 @@ public class RideWrenchItem extends Item {
 		BlockPos pos = context.getClickedPos();
 		BlockState state = level.getBlockState(pos);
 		if (level.isClientSide() || player == null) {
-			return state.getBlock() instanceof TrackBlock || state.getBlock() instanceof RideActivatorBlock || level.getBlockEntity(pos) instanceof SpeakerBlockEntity
+			return state.getBlock() instanceof TrackBlock || state.getBlock() instanceof RideActivatorBlock
+					|| state.getBlock() instanceof com.jollyroger.darkride.block.AnimatedGateBlock || level.getBlockEntity(pos) instanceof SpeakerBlockEntity
 					? InteractionResult.SUCCESS : InteractionResult.PASS;
 		}
 		boolean info = player.isSecondaryUseActive();
@@ -50,6 +52,15 @@ public class RideWrenchItem extends Item {
 			BlockPos station = RideActivatorBlock.nearestStation(level, pos);
 			tell(player, station == null ? "Ride Activator: no Station Block within 16 blocks"
 					: "Ride Activator: starts the station at " + station.toShortString() + " on a redstone pulse");
+			return InteractionResult.SUCCESS;
+		}
+		if (state.getBlock() instanceof com.jollyroger.darkride.block.AnimatedGateBlock) {
+			var style = state.getValue(com.jollyroger.darkride.block.AnimatedGateBlock.STYLE);
+			if (!info) {
+				style = style.next();
+				level.setBlock(pos, state.setValue(com.jollyroger.darkride.block.AnimatedGateBlock.STYLE, style), Block.UPDATE_ALL);
+			}
+			tell(player, "Animated Ride Gate: " + style.getSerializedName() + " style");
 			return InteractionResult.SUCCESS;
 		}
 		if (level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker) {
@@ -69,8 +80,21 @@ public class RideWrenchItem extends Item {
 				case DIRECTION -> {
 					Direction cur = state.getValue(FacingTrackBlock.FACING);
 					int i = indexOf(cur);
-					level.setBlock(pos, state.setValue(FacingTrackBlock.FACING, DIRECTIONS[(i + 1) % DIRECTIONS.length]), Block.UPDATE_ALL);
+					Direction nd = DIRECTIONS[(i + 1) % DIRECTIONS.length];
+					BlockState ns = state.setValue(FacingTrackBlock.FACING, nd);
+					if (nd.getAxis().isHorizontal()) {
+						ns = ns.setValue(TrackBlock.CONN, com.jollyroger.darkride.block.TrackConn.straight(nd));
+					}
+					level.setBlock(pos, ns, Block.UPDATE_ALL);
 				}
+				case TRACK, GRAVITY, TRIGGER -> {
+					// Like rails: pick which two sides this block joins (straight or curve).
+					if (com.jollyroger.darkride.block.Tracks.autoShaped(state)) {
+						level.setBlock(pos, state.setValue(TrackBlock.CONN, state.getValue(TrackBlock.CONN).next()), Block.UPDATE_ALL);
+					}
+				}
+				case EXIT -> be.returnCar = !be.returnCar;
+				case LAP -> be.laps = (int) next(LAPS, be.laps);
 				case SPEED, LIFT -> be.speed = next(SPEEDS, be.speed);
 				case STOP -> be.waitSeconds = next(WAITS, be.waitSeconds);
 				case ROTATION -> {
@@ -84,7 +108,7 @@ public class RideWrenchItem extends Item {
 			}
 			be.changed();
 		}
-		tell(player, be.describe(kind));
+		tell(player, ((TrackBlockEntity) level.getBlockEntity(pos)).describe(kind));
 		return InteractionResult.SUCCESS;
 	}
 

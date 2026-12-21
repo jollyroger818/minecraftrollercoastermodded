@@ -38,7 +38,11 @@ public class FacingTrackBlock extends TrackBlock {
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		Direction dir = horizontalOnly ? context.getHorizontalDirection() : context.getNearestLookingDirection();
-		return defaultBlockState().setValue(FACING, dir);
+		BlockState state = super.getStateForPlacement(context);
+		if (dir.getAxis().isHorizontal()) {
+			state = state.setValue(CONN, TrackConn.straight(dir));
+		}
+		return state.setValue(FACING, dir);
 	}
 
 	@Override

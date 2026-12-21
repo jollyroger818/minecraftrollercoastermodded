@@ -13,6 +13,11 @@ public final class CartModels {
 	private CartModels() {
 	}
 
+	public static String shortName(String id) {
+		String n = id.substring(id.lastIndexOf('/') + 1);
+		return n.replace('_', ' ');
+	}
+
 	public static String next(String current) {
 		int i = BUILT_IN.indexOf(current);
 		return BUILT_IN.get((i + 1) % BUILT_IN.size());

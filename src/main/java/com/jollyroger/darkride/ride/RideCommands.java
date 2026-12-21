@@ -46,6 +46,8 @@ public final class RideCommands {
 			Component.literal("That setting doesn't apply to this block."));
 	private static final SimpleCommandExceptionType NO_STATION = new SimpleCommandExceptionType(
 			Component.literal("There's no Station Block at those coordinates."));
+	private static final SimpleCommandExceptionType NOT_TRACK = new SimpleCommandExceptionType(
+			Component.literal("That's not a plain path block"));
 	private static final SimpleCommandExceptionType NOT_RIDING = new SimpleCommandExceptionType(
 			Component.literal("Not riding a ride car."));
 
@@ -73,6 +75,26 @@ public final class RideCommands {
 			car.end();
 			return 1;
 		}));
+
+		// Control Panel buttons (anyone standing at the panel).
+		var panelPos = Commands.argument("panel", BlockPosArgument.blockPos());
+		for (String action : new String[] {"open", "cart", "cars", "dispatch", "power", "estop"}) {
+			panelPos.then(Commands.literal(action).executes(ctx -> {
+				String err = ControlPanel.press(ctx.getSource().getPlayerOrException(), BlockPosArgument.getBlockPos(ctx, "panel"), action);
+				if (err != null) {
+					ctx.getSource().sendFailure(Component.literal(err));
+					return 0;
+				}
+				return 1;
+			}));
+		}
+		root.then(Commands.literal("panel").then(panelPos));
+
+		// Clear every car on rides near a spot: /darkride reset [pos]
+		root.then(Commands.literal("reset").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+				.executes(ctx -> resetAt(ctx, BlockPos.containing(ctx.getSource().getPosition())))
+				.then(Commands.argument("pos", BlockPosArgument.blockPos())
+						.executes(ctx -> resetAt(ctx, BlockPosArgument.getBlockPos(ctx, "pos")))));
 
 		// Board a station from a command block or button: /darkride board <station x y z> [players]
 		root.then(Commands.literal("board").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
@@ -245,6 +267,36 @@ public final class RideCommands {
 					require(kind == TrackKind.STATION);
 					be.unload = true;
 				}))));
+		node.then(Commands.literal("laps").then(Commands.argument("count", IntegerArgument.integer(1, 1000))
+				.executes(ctx -> track(ctx, pos, (be, kind) -> {
+					require(kind == TrackKind.LAP);
+					be.laps = IntegerArgument.getInteger(ctx, "count");
+				}))));
+		node.then(Commands.literal("return").then(Commands.argument("toEntrance", BooleanArgument.bool())
+				.executes(ctx -> track(ctx, pos, (be, kind) -> {
+					require(kind == TrackKind.EXIT);
+					be.returnCar = BooleanArgument.getBool(ctx, "toEntrance");
+				}))));
+		node.then(Commands.literal("cars").then(Commands.argument("count", IntegerArgument.integer(1, ControlPanel.MAX_CARS))
+				.executes(ctx -> track(ctx, pos, (be, kind) -> {
+					require(kind == TrackKind.STATION);
+					be.carts = IntegerArgument.getInteger(ctx, "count");
+				}))));
+		var shape = Commands.literal("shape");
+		for (com.jollyroger.darkride.block.TrackConn c : com.jollyroger.darkride.block.TrackConn.values()) {
+			shape.then(Commands.literal(c.getSerializedName()).executes(ctx -> {
+				BlockPos p = pos.get(ctx);
+				var level = ctx.getSource().getLevel();
+				var state = level.getBlockState(p);
+				if (!state.hasProperty(com.jollyroger.darkride.block.TrackBlock.CONN)) {
+					throw NOT_TRACK.create();
+				}
+				level.setBlock(p, state.setValue(com.jollyroger.darkride.block.TrackBlock.CONN, c), net.minecraft.world.level.block.Block.UPDATE_ALL);
+				ctx.getSource().sendSuccess(() -> Component.literal("Path block now joins " + c.getSerializedName().replace("_", " and ")), false);
+				return 1;
+			}));
+		}
+		node.then(shape);
 		node.then(Commands.literal("seats").then(Commands.argument("count", IntegerArgument.integer(1, 8))
 				.executes(ctx -> track(ctx, pos, (be, kind) -> {
 					require(kind == TrackKind.STATION);
@@ -278,6 +330,12 @@ public final class RideCommands {
 			be.rotateDegrees = DoubleArgument.getDouble(ctx, "degrees");
 			be.rotateSeconds = DoubleArgument.getDouble(ctx, "seconds");
 		});
+	}
+
+	private static int resetAt(CommandContext<CommandSourceStack> ctx, BlockPos at) {
+		int n = com.jollyroger.darkride.block.RideResetBlock.resetRide(ctx.getSource().getLevel(), at);
+		ctx.getSource().sendSuccess(() -> Component.literal("Ride reset: " + n + " car(s) cleared"), true);
+		return n;
 	}
 
 	@FunctionalInterface

@@ -7,6 +7,8 @@ import com.jollyroger.darkride.block.MovingWalkwayBlock;
 import com.jollyroger.darkride.block.MovingWalkwayCurveBlock;
 import com.jollyroger.darkride.block.RideActivatorBlock;
 import com.jollyroger.darkride.block.RideGateBlock;
+import com.jollyroger.darkride.block.RideResetBlock;
+import com.jollyroger.darkride.block.ControlPanelBlock;
 import com.jollyroger.darkride.block.SpeakerBlock;
 import com.jollyroger.darkride.block.TrackBlock;
 import com.jollyroger.darkride.block.TrackKind;
@@ -49,6 +51,15 @@ public final class ModBlocks {
 
 	public static final Block RIDE_GATE = register("ride_gate", RideGateBlock::new,
 			BlockBehaviour.Properties.of().noOcclusion().instabreak().sound(BlockSoundSets.METAL));
+
+	public static final Block ANIMATED_GATE = register("animated_gate", com.jollyroger.darkride.block.AnimatedGateBlock::new,
+			BlockBehaviour.Properties.of().strength(1.0f).sound(BlockSoundSets.METAL).noOcclusion());
+
+	public static final Block RIDE_RESET = register("ride_reset", RideResetBlock::new,
+			BlockBehaviour.Properties.of().strength(1.0f).sound(BlockSoundSets.METAL).noOcclusion());
+
+	public static final Block CONTROL_PANEL = register("control_panel", ControlPanelBlock::new,
+			BlockBehaviour.Properties.of().strength(1.5f).sound(BlockSoundSets.METAL).noOcclusion());
 
 	public static final Block SPEAKER = register("speaker", SpeakerBlock::new,
 			BlockBehaviour.Properties.of().strength(1.0f).sound(BlockSoundSets.WOOD));

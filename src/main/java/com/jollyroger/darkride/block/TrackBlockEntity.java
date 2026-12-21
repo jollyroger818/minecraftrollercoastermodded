@@ -38,6 +38,14 @@ public class TrackBlockEntity extends BlockEntity {
 	/** Loop blocks: radius in blocks, and how many blocks sideways the exit is (+ right, - left). */
 	public double loopRadius = 4;
 	public int loopShift = 1;
+	/** Exit stations: true = the empty car carries on round to the entrance station; false = it disappears. */
+	public boolean returnCar = true;
+	/** Lap counters: the car is removed the Nth time it passes. */
+	public int laps = 3;
+	/** Stations: how many cars run on this ride (set from a Control Panel). */
+	public int carts = 1;
+	/** Stations: ride shut off (paused) from a Control Panel. */
+	public boolean paused = false;
 
 	public TrackBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.TRACK, pos, state);
@@ -70,6 +78,10 @@ public class TrackBlockEntity extends BlockEntity {
 		out.putBoolean("unload", unload);
 		out.putDouble("loop_radius", loopRadius);
 		out.putInt("loop_shift", loopShift);
+		out.putBoolean("return_car", returnCar);
+		out.putInt("laps", laps);
+		out.putInt("carts", carts);
+		out.putBoolean("paused", paused);
 	}
 
 	@Override
@@ -92,28 +104,35 @@ public class TrackBlockEntity extends BlockEntity {
 		unload = in.getBooleanOr("unload", unload);
 		loopRadius = in.getDoubleOr("loop_radius", loopRadius);
 		loopShift = in.getIntOr("loop_shift", loopShift);
+		returnCar = in.getBooleanOr("return_car", returnCar);
+		laps = in.getIntOr("laps", laps);
+		carts = in.getIntOr("carts", carts);
+		paused = in.getBooleanOr("paused", paused);
 	}
 
 	/** A one-line summary shown when you sneak-click with the wrench. */
 	public String describe(TrackKind kind) {
 		return switch (kind) {
-			case TRACK -> "Path block";
+			case TRACK -> "Path block (" + Tracks.connection(getBlockState()).getSerializedName().replace('_', '-') + ")";
+			case LAP -> "Lap counter: the car is removed on pass " + laps;
 			case DIRECTION -> "Direction block (points " + getBlockState().getValue(FacingTrackBlock.FACING).getName() + ")";
 			case SPEED -> "Speed block: " + fmt(speed) + " blocks/sec";
 			case LIFT -> "Lift block: climbs at " + fmt(speed) + " blocks/sec";
 			case GRAVITY -> "Gravity block: coaster physics on";
-			case EXIT -> "Exit station: riders get off and the car disappears";
+			case EXIT -> returnCar ? "Exit station: riders get off, the empty car rolls back to the entrance"
+					: "Exit station: riders get off and the car disappears";
 			case LOOP -> "Loop block: radius " + fmt(loopRadius) + ", exits " + Math.abs(loopShift) + " block(s) to the "
 					+ (loopShift >= 0 ? "right" : "left");
 			case STOP -> "Stop block: waits " + fmt(waitSeconds) + "s";
 			case ROTATION -> rotateMode.equals("look")
 					? "Rotation block: look at " + lookX + " " + lookY + " " + lookZ + " over " + fmt(rotateSeconds) + "s"
 					: "Rotation block: " + rotateMode + " " + fmt(rotateDegrees) + "° over " + fmt(rotateSeconds) + "s";
-			case STATION -> (unload ? "Unload station (riders exit, car moves on)" : "Station")
+			case STATION -> (unload ? "Unload station (riders exit, car moves on)" : "Entrance station")
 					+ ": cart " + cartModel + ", " + seats + " seats, boards for " + fmt(waitSeconds) + "s"
 					+ ", empty car despawns " + (despawnSeconds < 0 ? "never" : "after " + fmt(despawnSeconds) + "s")
 					+ (onboardSound.isEmpty() ? "" : ", soundtrack " + onboardSound)
-					+ (cameraFollow ? "" : ", camera follow off");
+					+ (cameraFollow ? "" : ", camera follow off")
+					+ (carts > 1 ? ", " + carts + " cars" : "") + (paused ? ", SHUT OFF" : "");
 			case TRIGGER -> command.isEmpty() ? "Trigger block: no command yet (/darkride set command ...)" : "Trigger block: " + command;
 		};
 	}

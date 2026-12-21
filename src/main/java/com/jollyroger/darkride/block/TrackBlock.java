@@ -32,6 +32,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class TrackBlock extends Block implements EntityBlock {
 	public static final EnumProperty<TrackSkin> SKIN = EnumProperty.create("skin", TrackSkin.class);
 	public static final EnumProperty<TrackShape> SHAPE = EnumProperty.create("shape", TrackShape.class);
+	/** Rail-style connection of plain path blocks (picked automatically when placed). */
+	public static final EnumProperty<TrackConn> CONN = EnumProperty.create("conn", TrackConn.class);
 	public static final EnumProperty<Direction> SKIN_FACING = EnumProperty.create("skin_facing", Direction.class,
 			Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
 
@@ -47,7 +49,7 @@ public class TrackBlock extends Block implements EntityBlock {
 		this.kind = kind;
 		if (defaultBlockState().hasProperty(SKIN)) {
 			registerDefaultState(defaultBlockState().setValue(SKIN, TrackSkin.NONE).setValue(SHAPE, TrackShape.STRAIGHT)
-					.setValue(SKIN_FACING, Direction.NORTH));
+					.setValue(SKIN_FACING, Direction.NORTH).setValue(CONN, TrackConn.NORTH_SOUTH));
 		}
 	}
 
@@ -57,7 +59,24 @@ public class TrackBlock extends Block implements EntityBlock {
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(SKIN, SHAPE, SKIN_FACING);
+		builder.add(SKIN, SHAPE, SKIN_FACING, CONN);
+	}
+
+	@Override
+	public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+		BlockState state = defaultBlockState();
+		if (state.hasProperty(CONN)) {
+			state = state.setValue(CONN, Tracks.autoConnect(context.getLevel(), context.getClickedPos(), context.getHorizontalDirection()));
+		}
+		return state;
+	}
+
+	@Override
+	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+		super.onPlace(state, level, pos, oldState, movedByPiston);
+		if (!level.isClientSide() && oldState.getBlock() != state.getBlock()) {
+			Tracks.settle(level, pos, state);
+		}
 	}
 
 	/** True if this block shows sloped track, so the car rides half a block higher in its middle. */
@@ -83,11 +102,11 @@ public class TrackBlock extends Block implements EntityBlock {
 	}
 
 	private static boolean holdingRideTool(CollisionContext context) {
-		if (context.isHoldingItem(ModItems.RIDE_WRENCH)) {
+		if (Tracks.holding(context, ModItems.RIDE_WRENCH)) {
 			return true;
 		}
 		for (Block b : com.jollyroger.darkride.ModBlocks.DECOR_TRACKS) {
-			if (context.isHoldingItem(b.asItem())) {
+			if (Tracks.holding(context, b.asItem())) {
 				return true;
 			}
 		}

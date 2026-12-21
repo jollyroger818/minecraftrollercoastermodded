@@ -7,7 +7,7 @@ It works alongside Axiom, so you can copy and paste whole track sections.
 ## Install
 
 1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
-   **darkride-coasters-jar** under *Artifacts*. Unzip it to get `darkride-coasters-0.5.0.jar`.
+   **darkride-coasters-jar** under *Artifacts*. Unzip it to get `darkride-coasters-0.6.0.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
 3. Launch the Fabric 26.4.1 profile. Everything is in the **Darkride Coasters** creative tab.
    The first item there is the **Dreamineer Chest**: place it and open it to get one of every item in the mod
@@ -19,14 +19,19 @@ On a server, the server and every player need the mod.
 ## Build a ride in 2 minutes
 
 1. Grab the **Ride Wrench**. While you hold it, the invisible ride blocks show up as icons.
-2. Place a **Station Block**. Its arrow points the way you were facing: that's where the car leaves.
-3. Place **Ride Path** blocks in a line from the station and back around to it. Corners, diagonals and
-   one-block climbs and drops connect automatically.
+2. Place an **Entrance Station**. Its arrow points the way you were facing: that's where the car leaves.
+3. Place **Ride Path** blocks in a line from the station and back around to it. Like vanilla rails, each path
+   block joins exactly two sides (a straight or a 90° corner) and shapes itself to the track next to it when you
+   place it, so two tracks running side by side never mix. One-block climbs and drops connect automatically.
+   With the wrench you can see each block's two joined sides as sparks; right-click a plain path block with the
+   wrench to pick a different shape, or use `/darkride set shape north_east` (also works on control blocks).
+   Blocks placed with `/fill` or Axiom that never got a shape still work: the car goes straight on, or turns onto
+   track that points back at it.
 4. Swap some path blocks for control blocks (see below), for example a **Speed Block**.
 5. To ride, either:
    - right-click the station with anything but the wrench (it has a thin clickable pad at the bottom), or
    - set up a queue with a **Ride Activator** and **Ride Gates** (both invisible without the wrench):
-     put the activator in the queue path and a row of gates between the queue and the station. Walking into the
+     put the activator in the queue path and a row of gates (Ride Gates are two blocks tall, or use Animated Ride Gates) between the queue and the station. Walking into the
      activator brings a car to the nearest station (within 16 blocks) and opens the gates. Step onto the station to
      board; the car leaves after the station's boarding time and the gates close again. A called car waits for the station's
      despawn time (30 seconds by default). If you're already standing on the station when the activator fires (for example it's placed right
@@ -42,15 +47,32 @@ Riders get off there, and the empty car rolls on to the next station (a normal `
 waits for the next riders. If the path just ends, the car disappears there.
 Riders can't hop off mid-ride (the lap bar is down); `/darkride leave` gets you out.
 
+**Exit Station:** riders get off there. By default the empty car then rolls on round the track back to the entrance
+station and parks for the next riders (wrench-click to switch it to "car disappears", or `/darkride set return false`).
+
+## Ride operation
+
+- **Ride Control Panel** (visible block): place it within 16 blocks of the entrance station and right-click it. Its
+  buttons appear in chat: **Dispatch**, **Shut off / Turn on** (pauses every car where it is, riders stay seated),
+  **EMERGENCY STOP** (removes every car on the ride), plus **Cart** (model) and **Cars** (1 to 6 cars on the ride).
+  Cart and Cars only change while you hold the Ride Wrench. With 2+ cars, a new car pulls into the station once the
+  last one has left, and cars hold back if they get within 3 blocks of the car ahead.
+- **Ride Reset Button** (big red button): press it or power it with redstone to clear the ride: every car on the
+  nearest station's ride and within 48 blocks is removed, riders get off, gates close and a shut-off ride is turned
+  back on. Press it on your way out so idle carts don't cost performance. `/darkride reset [x y z]` does the same.
+- **Lap Counter** (path block): the car disappears the Nth time it passes (riders are let off there). Wrench cycles
+  1, 2, 3, 4, 5, 10, or `/darkride set laps 7`.
+
 ## Ride blocks
 
-Every ride block is invisible, has no collision and only shows while you hold the wrench.
+Every ride block is invisible, has no collision and only shows while you hold the wrench (main hand or off-hand:
+with the wrench in your off-hand you can still break and place blocks with your main hand).
 **Right-click with the wrench** to cycle the main setting. **Sneak + right-click** to read the settings.
 
 | Block | What it does | Wrench cycles | Command (look at the block) |
 |---|---|---|---|
-| Ride Path | The path itself | - | - |
-| Direction Block | Forces the next step in its arrow's direction, including up and down. Use it at junctions. | Arrow direction | - |
+| Ride Path | The path itself. Joins two sides like a rail. | Shape (straight or corner) | `/darkride set shape east_west` |
+| Direction Block | Forces the next step in its arrow's direction, including up and down. It's a straight piece along its arrow, so direction blocks placed side by side don't mix. | Arrow direction | - |
 | Speed Block | Car smoothly speeds up or slows down to this speed. Turns gravity off. | 1 to 24 blocks/sec | `/darkride set speed 6` |
 | Stop Block | Car waits here | 1 to 20 seconds | `/darkride set wait 5` |
 | Rotation Block | Car turns to face a direction while it keeps moving along the track | 0, ±45, ±90, ±135, 180° | `/darkride set rotate 90 2 relative` or `... absolute`, or `/darkride set look <x y z> 2` to keep facing a spot |
@@ -59,9 +81,11 @@ Every ride block is invisible, has no collision and only shows while you hold th
 | Gravity Block | Coaster physics on: faster downhill, slower uphill | - | - |
 | Loop Block | Vertical loop. The car goes up and over in a circle, then carries on from the block beside the entrance (1 block to the right by default), so continue your track from there. Give it room: the loop is twice the radius tall. | Radius 3 to 10 | `/darkride set loop 5 1` (radius, sideways shift: + right, - left) |
 | Ride Activator | Not part of the path. Walking into it (or a redstone pulse) starts a ride from the nearest station for you and everyone standing on it. | Sneak-click shows which station it starts | - |
-| Exit Station | Riders get off here and the car disappears. | - | - |
-| Ride Gate | Not part of the path. An invisible wall that opens while a car waits at the nearest station. | - | - |
-| Station Block | Boarding, start and finish. Clicking it (without the wrench) boards. | Cart model | `/darkride set cart darkride:cart/mine_train`, `set wait 5` (boarding time), `set seats 2`, `set soundtrack <sound id>`, `set camera false`, `set despawn 60` (or `never`), `set mode unload` / `set mode load` |
+| Exit Station | Riders get off here; the empty car rolls back to the entrance (or disappears). | Return / disappear | `/darkride set return true` |
+| Lap Counter | Car disappears on its Nth pass. | 1 to 10 laps | `/darkride set laps 3` |
+| Ride Gate | Not part of the path. An invisible two-block-tall wall that opens while a car waits at the nearest station. | - | - |
+| Animated Ride Gate | Visible one-block double swing gate (with a taller invisible collision so nobody hops it) that swings open and shut with the ride. | Look: iron, wooden, golden, queue | - |
+| Entrance Station | Boarding, start and finish. Clicking it (without the wrench) boards. | Cart model | `/darkride set cart darkride:cart/mine_train`, `set wait 5` (boarding time), `set seats 2`, `set soundtrack <sound id>`, `set camera false`, `set despawn 60` (or `never`), `set mode unload` / `set mode load`, `set cars 2` |
 
 Use `/darkride setat <x y z> ...` instead of `set` to change a block by its coordinates (handy in command blocks).
 
@@ -80,7 +104,7 @@ These act on the car that `@s` is riding, so they work inside trigger commands:
 
 `/darkride board <station x y z> [players]` puts players on a ride from a command block.
 
-Other commands: `/darkride info` (settings of the block you're looking at), `/darkride stop` (end every ride), `/darkride leave`.
+Other commands: `/darkride reset [x y z]`, `/darkride info` (settings of the block you're looking at), `/darkride stop` (end every ride), `/darkride leave`.
 
 ## Scenery blocks
 
@@ -116,7 +140,7 @@ Custom sounds go in a resource pack as `.ogg` files; then use their ids in speak
 
 ## Not yet included
 
-Auto-skinned track that follows the path, multi-car trains, animated doors, turntables, the stretching room, and
+Auto-skinned track that follows the path, coupled multi-car trains, animated doors, turntables, the stretching room, and
 GeckoLib animatronics. Display entities (`/summon item_display`) already work well for props in the meantime.
 
 ## For developers

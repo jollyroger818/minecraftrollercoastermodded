@@ -22,8 +22,10 @@ public enum TrackKind {
 	GRAVITY("gravity_track"),
 	/** Vertical loop: the car goes up and over in a circle, then carries on from the block beside the entrance. */
 	LOOP("loop_track"),
-	/** Exit station: riders get off here and the car disappears. */
-	EXIT("exit_station");
+	/** Exit station: riders get off here; the empty car rolls back to the entrance (or disappears). */
+	EXIT("exit_station"),
+	/** Lap counter: the car disappears the Nth time it passes. */
+	LAP("lap_counter");
 
 	public final String id;
 

@@ -55,7 +55,7 @@ public class RideActivatorBlock extends Block {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return context.isHoldingItem(ModItems.RIDE_WRENCH) ? Shapes.block() : Shapes.empty();
+		return Tracks.holding(context, ModItems.RIDE_WRENCH) ? Shapes.block() : Shapes.empty();
 	}
 
 	@Override

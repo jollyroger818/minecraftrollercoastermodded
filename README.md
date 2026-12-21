@@ -7,7 +7,7 @@ It works alongside Axiom, so you can copy and paste whole track sections.
 ## Install
 
 1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
-   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.7.2.jar`.
+   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.7.3.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
 3. Launch the Fabric 26.4.1 profile. Everything is in the **Dreamineer Department** creative tab.
    The first item there is the **Dreamineer Chest**: place it and open it to get one of every item in the mod
@@ -134,6 +134,8 @@ Other commands: `/dreamineer reset [x y z]`, `/dreamineer info` (settings of the
   Control Panel). An original old-time steam locomotive runs at the front and pulls an open passenger coach about
   4.5 blocks behind it, following the same track round corners. Riders sit in the coach. Both are sized to the
   train track (wheels on the rails, about 2 blocks wide).
+  It whistles when it leaves the station, chuffs faster as it speeds up (with smoke puffing from the stack),
+  hisses steam now and then, and rings its bell when it pulls into a station.
 
 ## Dreamineer Team maintenance cart
 

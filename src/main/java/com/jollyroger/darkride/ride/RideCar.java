@@ -297,6 +297,10 @@ public class RideCar {
 			boarding = false;
 			RideManager.setGates(level, station, false);
 			RideManager.departed(this);
+			if (lead != null) {
+				// All aboard: steam whistle.
+				Cmd.run(level, null, lead.position(), "playsound minecraft:item.goat_horn.sound.1 neutral @a ~ ~ ~ 2 1.5");
+			}
 			BlockPos first = chooseNext(station, lastStep);
 			if (first == null) {
 				for (ServerPlayer p : riders) {
@@ -347,6 +351,29 @@ public class RideCar {
 		}
 		moveEntities();
 		updateFacing();
+		steamEffects();
+	}
+
+	private int chuffTimer;
+
+	/** Steam train: chuffs that speed up with the train, a hiss now and then, and smoke from the stack. */
+	private void steamEffects() {
+		if (lead == null || speed < 0.2) {
+			return;
+		}
+		int interval = (int) Math.max(3, Math.round(30 / speed));
+		if (++chuffTimer < interval) {
+			return;
+		}
+		chuffTimer = 0;
+		double r = Math.toRadians(yaw);
+		Vec3 fwd = new Vec3(-Math.sin(r), 0, Math.cos(r));
+		Vec3 stack = lead.position().add(fwd.scale(1.8)).add(0, 2.9 - SEAT_HEIGHT - seatLift, 0);
+		Cmd.run(level, null, stack, "playsound minecraft:block.fire.extinguish neutral @a ~ ~ ~ 0.35 " + (1.4 + level.getRandom().nextFloat() * 0.3)
+				+ " && particle minecraft:campfire_cosy_smoke ~ ~ ~ 0.1 0.2 0.1 0.01 2 force");
+		if (level.getRandom().nextInt(12) == 0) {
+			Cmd.run(level, null, lead.position(), "playsound minecraft:block.lava.extinguish neutral @a ~ ~ ~ 0.3 0.7");
+		}
 	}
 
 	private void keepRidersSeated() {
@@ -897,6 +924,9 @@ public class RideCar {
 		trail.clear();
 		moveEntities();
 		RideManager.setGates(level, station, true);
+		if (lead != null) {
+			Cmd.run(level, null, lead.position(), "playsound minecraft:block.bell.use neutral @a ~ ~ ~ 1 1.2");
+		}
 		if (debug) {
 			DarkRide.LOGGER.info("[ride {}] parked at {}", tag, station.toShortString());
 		}

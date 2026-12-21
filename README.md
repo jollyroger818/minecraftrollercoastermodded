@@ -7,7 +7,7 @@ It works alongside Axiom, so you can copy and paste whole track sections.
 ## Install
 
 1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
-   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.7.1.jar`.
+   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.7.2.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
 3. Launch the Fabric 26.4.1 profile. Everything is in the **Dreamineer Department** creative tab.
    The first item there is the **Dreamineer Chest**: place it and open it to get one of every item in the mod

@@ -21,7 +21,16 @@ A = os.path.join(RES, "assets/darkride")
 NS = "darkride"
 
 
+def check_model(path, data):
+    """Minecraft refuses a whole model (purple and black) if any element is outside -16..32."""
+    for e in data.get("elements", []) if isinstance(data, dict) else []:
+        for v in e["from"] + e["to"]:
+            if v < -16 or v > 32:
+                raise SystemExit(f"{path}: element {e['from']}..{e['to']} is outside -16..32")
+
+
 def write_json(path, data):
+    check_model(path, data)
     full = os.path.join(A, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)
     with open(full, "w") as f:
@@ -438,31 +447,51 @@ def tbox(frm, to, color, rotation=None):
 
 def train_straight():
     els = [tbox([-16, 0, 0], [32, 1, 16], 0)]
-    for z in (0.75, 4.75, 8.75, 12.75):
-        els.append(tbox([-14, 1, z], [30, 2, z + 2.5], 2))
+    for z in (2, 10):
+        els.append(tbox([-14, 1, z], [30, 2, z + 3.5], 2))
     for x in (-6, 20):
         els.append(tbox([x, 2, 0], [x + 2, 4, 16], 3))
     return els
+
+
+def clamp_box(frm, to):
+    return [max(-16, min(32, v)) for v in frm], [max(-16, min(32, v)) for v in to]
+
+
+def arc_piece(a, r, length, width, y0, y1, color, radial):
+    """A box centred on the arc point at angle a (degrees) and radius r around the curve centre (32, 32),
+    lying radially (ties) or along the curve (rails). Models only allow coordinates from -16 to 32, so each box is
+    built axis-aligned around its own centre and turned in place."""
+    ra = math.radians(a)
+    cx, cz = 32 - r * math.cos(ra), 32 - r * math.sin(ra)
+    # radial pieces lie along x for a <= 45 and along z beyond; curve-following pieces the other way round
+    along_x = (a <= 45) == radial
+    hl, hw = length / 2, width / 2
+    if along_x:
+        frm, to = [cx - hl, y0, cz - hw], [cx + hl, y1, cz + hw]
+    else:
+        frm, to = [cx - hw, y0, cz - hl], [cx + hw, y1, cz + hl]
+    angle = -a if a <= 45 else 90 - a
+    frm, to = clamp_box(frm, to)
+    return tbox(frm, to, color, {"origin": [cx, y0, cz], "axis": "y", "angle": round(angle, 3)})
 
 
 def train_curve():
     """A wide 90-degree curve covering the corner block and the block either side of it (facing north: it comes
     in from the south edge of the block south of the corner and leaves at the east edge of the block east of it)."""
     els = []
-    def rot(a):
-        return {"origin": [32, 0, 32], "axis": "y", "angle": -a}
-    for k in range(9):
-        els.append(tbox([-16, 0, 27.5], [30, 1, 36.5], 0, rot(5 + 10 * k)))
-    n_ties = 12
-    for k in range(n_ties):
-        a = (k + 0.5) * 90 / n_ties
-        els.append(tbox([-14, 1, 30.75], [30, 2, 33.25], 2, rot(a)))
+    for k in range(18):
+        a = (k + 0.5) * 5
+        els.append(arc_piece(a, 24, 46, 2 * 46 * math.sin(math.radians(2.5)) + 0.4, 0, 1, 0, True))
+    for k in range(5):
+        a = (k + 0.5) * 18
+        els.append(arc_piece(a, 24, 44, 3.5, 1, 2, 2, True))
     for r in (11, 37):
-        segs = 12
+        segs = 15
         for k in range(segs):
             a = (k + 0.5) * 90 / segs
-            half_len = r * math.sin(math.radians(90 / segs / 2)) + 0.3
-            els.append(tbox([32 - r - 1, 2, 32 - half_len], [32 - r + 1, 4, 32 + half_len], 3, rot(a)))
+            seg_len = 2 * r * math.sin(math.radians(90 / segs / 2)) + 0.6
+            els.append(arc_piece(a, r, seg_len, 2, 2, 4, 3, False))
     return els
 
 
@@ -524,9 +553,9 @@ def maint_model():
     els.append(b([5, 18.5, 0.5], [11, 19.5, 4], 0))             # steering wheel
     for x0, x1 in ((2, 3), (13, 14)):
         for z0, z1 in ((-1, 0), (10, 11)):
-            els.append(b([x0, 12, z0], [x1, 30, z1], 11))       # roof posts
-    els.append(b([1, 30, -3], [15, 31.5, 12], 6))               # roof
-    els.append(b([7, 31.5, 4], [9, 33, 6], 5))                  # amber beacon
+            els.append(b([x0, 12, z0], [x1, 29.5, z1], 11))     # roof posts
+    els.append(b([1, 29.5, -3], [15, 31, 12], 6))               # roof
+    els.append(b([7, 31, 4], [9, 32, 6], 5))                  # amber beacon
     els.append(b([1, 12, 11], [15, 13, 26], 7))                 # cargo bed floor
     letters = {"uv": LETTER_UV, "texture": "#0"}
     els.append(b([0.5, 12, 11], [1.5, 18, 26], 3, {"west": letters}))

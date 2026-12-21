@@ -8,7 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Darkride Coasters: build roller coasters and dark rides out of invisible path blocks.
+ * Dreamineer Department: build roller coasters and dark rides out of invisible path blocks.
  *
  * Layout of the code (kept split so Minecraft updates touch as few files as possible):
  *  - block/  : the blocks (path blocks, speakers, walkways, escalators, decor track)
@@ -26,7 +26,8 @@ public class DarkRide implements ModInitializer {
 		ModItems.initialize();
 		RideManager.initialize();
 		RideCommands.initialize();
-		LOGGER.info("Darkride Coasters loaded");
+		com.jollyroger.darkride.vehicle.MaintenanceCart.initialize();
+		LOGGER.info("Dreamineer Department loaded");
 	}
 
 	public static Identifier id(String path) {

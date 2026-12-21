@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "darkride:block/train_track_straight"
+    },
+    "facing=east": {
+      "model": "darkride:block/train_track_straight",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "darkride:block/train_track_straight",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "darkride:block/train_track_straight",
+      "y": 270
+    }
+  }
+}

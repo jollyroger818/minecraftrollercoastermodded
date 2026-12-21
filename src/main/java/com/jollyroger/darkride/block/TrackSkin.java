@@ -4,7 +4,7 @@ import net.minecraft.util.StringRepresentable;
 
 /** Visible track drawn on a control block (click the block with a track piece to apply one). */
 public enum TrackSkin implements StringRepresentable {
-	NONE("none"), STEEL("steel"), WOODEN("wooden"), DARKRIDE("darkride");
+	NONE("none"), STEEL("steel"), WOODEN("wooden"), DARKRIDE("darkride"), TRAIN("train");
 
 	private final String name;
 

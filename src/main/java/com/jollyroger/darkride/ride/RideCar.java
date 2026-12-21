@@ -140,8 +140,39 @@ public class RideCar {
 
 	// ---------------------------------------------------------------- entities
 
+	/** Train: the locomotive display that runs ahead, and the path it has travelled (for the coach to follow). */
+	private Entity lead;
+	private final Deque<Vec3> history = new ArrayDeque<>();
+	private double leadGap;
+	private float modelScale = 1f;
+	private double seatLift;
+	private float coachYaw;
+
 	private void spawnEntities(String cartModel) {
+		modelScale = CartModels.scale(cartModel);
+		seatLift = CartModels.seatLift(cartModel);
+		leadGap = CartModels.leadGap(cartModel);
+		String leadModel = CartModels.lead(cartModel);
 		Vec3 p = seatPos(station);
+		if (leadModel != null) {
+			// The locomotive sits on the station; the riders' coach starts behind it.
+			Vec3 back = new Vec3(-lastStep.getX(), 0, -lastStep.getZ());
+			if (back.lengthSqr() > 0) {
+				back = back.normalize();
+			}
+			for (double d = leadGap + 1; d > 0.01; d -= 0.25) {
+				history.addLast(p.add(back.scale(d)));
+			}
+			history.addLast(p);
+			UUID leadId = UUID.randomUUID();
+			Cmd.run(level, null, p, "summon minecraft:item_display " + p.x + " " + p.y + " " + p.z
+					+ " {UUID:" + uuidNbt(leadId) + ",Tags:[\"" + MODEL_TAG + "\",\"" + tag + "\"],item_display:\"none\",teleport_duration:2,"
+					+ "item:{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":\"" + leadModel + "\"}},"
+					+ "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],"
+					+ "translation:[0f," + (float) -(0.5 + seatLift) + "f,0f],scale:[" + modelScale + "f," + modelScale + "f," + modelScale + "f]}}");
+			lead = level.getEntity(leadId);
+			p = coachPoint();
+		}
 		// Give both entities known UUIDs so we can find them right after the summon command.
 		UUID vehicleId = UUID.randomUUID();
 		UUID modelId = UUID.randomUUID();
@@ -151,7 +182,7 @@ public class RideCar {
 						+ "item_display:\"none\",teleport_duration:1,"
 						+ "item:{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":\"" + cartModel + "\"}},"
 						+ "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],"
-						+ "translation:[0f,-0.5f,0f],scale:[1f,1f,1f]}}]";
+						+ "translation:[0f," + (float) -(0.5 + seatLift) + "f,0f],scale:[" + modelScale + "f," + modelScale + "f," + modelScale + "f]}}]";
 		Cmd.run(level, null, p, "summon minecraft:armor_stand " + p.x + " " + p.y + " " + p.z
 				+ " {UUID:" + uuidNbt(vehicleId) + ",Marker:1b,Invisible:1b,NoGravity:1b,Invulnerable:1b,Silent:1b,Tags:[\"" + CAR_TAG + "\",\"" + tag + "\"]"
 				+ modelNbt + "}");
@@ -594,7 +625,7 @@ public class RideCar {
 	/** Where the seat is when the car is at the center of a path block. Sloped track lifts it half a block. */
 	private Vec3 seatPos(BlockPos p) {
 		double lift = TrackBlock.isSlope(level.getBlockState(p)) ? 0.5 : 0;
-		return new Vec3(p.getX() + 0.5, p.getY() + SEAT_HEIGHT + lift, p.getZ() + 0.5);
+		return new Vec3(p.getX() + 0.5, p.getY() + SEAT_HEIGHT + lift + seatLift, p.getZ() + 0.5);
 	}
 
 	/** Recent path positions. Averaging them rounds off corners and turns stair-step diagonals into smooth lines. */
@@ -606,6 +637,9 @@ public class RideCar {
 			Vec3 p = loopSeat(loopTheta);
 			resetTrail(p);
 			vehicle.setPos(p.x, p.y, p.z);
+			if (lead != null) {
+				lead.setPos(p.x, p.y, p.z);
+			}
 			return;
 		}
 		Vec3 raw = seatPos(from).lerp(seatPos(to), t);
@@ -620,7 +654,57 @@ public class RideCar {
 			z += v.z;
 		}
 		int n = trail.size();
-		vehicle.setPos(x / n, y / n, z / n);
+		Vec3 head = new Vec3(x / n, y / n, z / n);
+		if (lead == null) {
+			vehicle.setPos(head.x, head.y, head.z);
+			return;
+		}
+		lead.setPos(head.x, head.y, head.z);
+		if (history.isEmpty() || history.peekLast().distanceToSqr(head) > 0.0025) {
+			history.addLast(head);
+		}
+		Vec3 coach = coachPoint();
+		// trim history we no longer need
+		double total = 0;
+		Vec3 prev = null;
+		int keep = 0;
+		for (java.util.Iterator<Vec3> it = history.descendingIterator(); it.hasNext(); ) {
+			Vec3 v = it.next();
+			if (prev != null) {
+				total += prev.distanceTo(v);
+			}
+			prev = v;
+			keep++;
+			if (total > leadGap + 2) {
+				break;
+			}
+		}
+		while (history.size() > keep + 1) {
+			history.removeFirst();
+		}
+		Vec3 d = head.subtract(coach);
+		if (d.x * d.x + d.z * d.z > 1e-4) {
+			coachYaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
+		}
+		vehicle.setPos(coach.x, coach.y, coach.z);
+	}
+
+	/** The point leadGap blocks back along the path the locomotive has taken. */
+	private Vec3 coachPoint() {
+		double need = leadGap;
+		Vec3 prev = null;
+		for (java.util.Iterator<Vec3> it = history.descendingIterator(); it.hasNext(); ) {
+			Vec3 v = it.next();
+			if (prev != null) {
+				double seg = prev.distanceTo(v);
+				if (seg >= need) {
+					return prev.lerp(v, need / seg);
+				}
+				need -= seg;
+			}
+			prev = v;
+		}
+		return prev != null ? prev : position();
 	}
 
 	private void resetTrail(Vec3 p) {
@@ -690,21 +774,29 @@ public class RideCar {
 	}
 
 	private void applyRotation() {
+		float bodyYaw = lead != null ? coachYaw : yaw;
 		if (vehicle != null) {
-			vehicle.setYRot(yaw);
+			vehicle.setYRot(bodyYaw);
+		}
+		if (lead != null) {
+			lead.setYRot(yaw);
 		}
 		if (model != null) {
-			model.setYRot(yaw);
+			model.setYRot(bodyYaw);
 			// Tilt (hills and loops) goes through the display's transformation, which allows going upside down.
 			float tilt = pitch;
 			if (Math.abs(Mth.wrapDegrees(tilt - sentTilt)) > 0.5f) {
 				sentTilt = tilt;
 				double a = Math.toRadians(tilt);
 				float qx = (float) Math.sin(a / 2), qw = (float) Math.cos(a / 2);
-				float ty = (float) (-0.5 * Math.cos(a)), tz = (float) (-0.5 * Math.sin(a));
-				Cmd.run(level, null, model.position(), "data merge entity " + model.getUUID()
-						+ " {start_interpolation:0,interpolation_duration:1,transformation:{left_rotation:[" + qx + "f,0f,0f," + qw
-						+ "f],right_rotation:[0f,0f,0f,1f],translation:[0f," + ty + "f," + tz + "f],scale:[1f,1f,1f]}}");
+				double pivot = 0.5 + seatLift;
+				float ty = (float) (-pivot * Math.cos(a)), tz = (float) (-pivot * Math.sin(a));
+				String nbt = " {start_interpolation:0,interpolation_duration:1,transformation:{left_rotation:[" + qx + "f,0f,0f," + qw
+						+ "f],right_rotation:[0f,0f,0f,1f],translation:[0f," + ty + "f," + tz + "f],scale:[" + modelScale + "f," + modelScale + "f," + modelScale + "f]}}";
+				Cmd.run(level, null, model.position(), "data merge entity " + model.getUUID() + nbt);
+				if (lead != null) {
+					Cmd.run(level, null, lead.position(), "data merge entity " + lead.getUUID() + nbt);
+				}
 			}
 		}
 	}
@@ -826,6 +918,9 @@ public class RideCar {
 		unloadRiders();
 		if (model != null) {
 			model.discard();
+		}
+		if (lead != null) {
+			lead.discard();
 		}
 		if (vehicle != null) {
 			vehicle.ejectPassengers();

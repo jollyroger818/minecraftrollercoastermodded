@@ -76,7 +76,7 @@ public final class ModBlocks {
 			BlockBehaviour.Properties.of().strength(1.5f).sound(BlockSoundSets.METAL).noOcclusion());
 
 	/** Decorative track: three styles, each with a straight, curve and slope piece. */
-	public static final List<String> DECOR_STYLES = List.of("steel", "wooden", "darkride");
+	public static final List<String> DECOR_STYLES = List.of("steel", "wooden", "darkride", "train");
 	public static final List<String> DECOR_SHAPES = List.of("straight", "curve", "slope");
 	public static final List<Block> DECOR_TRACKS = new ArrayList<>();
 

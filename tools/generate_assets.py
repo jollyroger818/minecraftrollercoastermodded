@@ -13,7 +13,7 @@ import math
 import os
 import uuid
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RES = os.path.join(ROOT, "src/main/resources")
@@ -346,6 +346,197 @@ CARTS = {
     ],
 }
 
+# ---- Steam train: drawn in real pixels (x/z from the centre of the block, y from the bottom of the path block),
+# then halved, because the game shows these models at double size (models can't be bigger than 3 blocks otherwise).
+def half(parts):
+    out = []
+    for pname, group, frm, to, color in parts:
+        out.append((pname, group, [8 + frm[0] / 2, 8 + frm[1] / 2, 8 + frm[2] / 2],
+                    [8 + to[0] / 2, 8 + to[1] / 2, 8 + to[2] / 2], color))
+    return out
+
+
+def sym(name, group, x0, x1, y0, y1, z0, z1, color):
+    """A pair of parts mirrored left/right (x0..x1 on the right side)."""
+    return [(name + "_r", group, [x0, y0, z0], [x1, y1, z1], color),
+            (name + "_l", group, [-x1, y0, z0], [-x0, y1, z1], color)]
+
+
+def coach_parts():
+    p = []
+    for i, zc in enumerate((-14, 14)):
+        p += sym(f"wheel{i}a", "bogies", 11, 15, 4, 12, zc - 8, zc - 2, 0)
+        p += sym(f"wheel{i}b", "bogies", 11, 15, 4, 12, zc + 2, zc + 8, 0)
+        p.append((f"bogie{i}", "bogies", [-13, 6, zc - 6], [13, 10, zc + 6], 1))
+    p.append(("chassis", "body", [-16, 10, -24], [16, 13, 24], 15))
+    p.append(("floor", "body", [-15, 13, -23], [15, 14, 23], 7))
+    for i, zs in enumerate((-14, 0, 14)):
+        p.append((f"bench{i}", "seats", [-13, 14, zs - 4], [13, 16, zs + 3], 8))
+        p.append((f"bench{i}_back", "seats", [-13, 16, zs + 3], [13, 27, zs + 5], 8))
+    p += sym("side", "body", 15, 16.5, 14, 21, -23, 23, 2)
+    p += sym("side_trim", "body", 14.5, 17, 21, 22, -23.5, 23.5, 4)
+    p.append(("front_rail", "body", [-16, 14, -24], [16, 21, -23], 2))
+    p.append(("back_rail", "body", [-16, 14, 23], [16, 21, 24], 2))
+    for zc in (-22, 22):
+        p += sym(f"post{zc}", "canopy", 14, 16, 22, 44, zc - 1, zc + 1, 4)
+    p.append(("roof_trim", "canopy", [-18.5, 42.5, -26.5], [18.5, 44, 26.5], 2))
+    p.append(("roof", "canopy", [-18, 44, -26], [18, 46, 26], 6))
+    p.append(("coupler", "body", [-2, 9, -30], [2, 11, -24], 0))
+    return half(p)
+
+
+def locomotive_parts():
+    p = []
+    p += sym("pilot_wheel_a", "wheels", 11, 15, 4, 10, -30, -25, 0)
+    for i, zc in enumerate((-10, 5, 20)):
+        p += sym(f"driver{i}", "wheels", 11, 15, 4, 20, zc - 6, zc + 6, 15)
+        p += sym(f"hub{i}", "wheels", 15, 15.5, 11, 13, zc - 1, zc + 1, 4)
+    p += sym("side_rod", "wheels", 15.5, 16, 11, 12, -12, 22, 13)
+    p.append(("frame", "frame", [-12, 10, -34], [12, 15, 36], 0))
+    p += sym("running_board", "frame", 10, 17, 15, 16, -30, 8, 0)
+    p.append(("cowcatcher", "frame", [-12, 3, -40], [12, 10, -34], 2))
+    p.append(("buffer_beam", "frame", [-14, 10, -36], [14, 14, -34], 2))
+    p.append(("smokebox", "boiler", [-9, 16, -34], [9, 34, -26], 1))
+    p.append(("boiler", "boiler", [-9, 16, -26], [9, 34, 8], 3))
+    for i, zb in enumerate((-20, -8, 4)):
+        p.append((f"band{i}", "boiler", [-9.5, 15.5, zb], [9.5, 34.5, zb + 1], 4))
+    p.append(("headlamp", "boiler", [-3, 26, -37], [3, 32, -34], 9))
+    p.append(("stack", "boiler", [-3, 34, -32], [3, 42, -26], 0))
+    p.append(("stack_top", "boiler", [-6, 42, -35], [6, 47, -23], 0))
+    p.append(("sand_dome", "boiler", [-3.5, 34, -16], [3.5, 39, -10], 4))
+    p.append(("steam_dome", "boiler", [-3.5, 34, -4], [3.5, 39, 2], 4))
+    p += sym("cab_side", "cab", 13, 15, 15, 32, 8, 34, 11)
+    p += sym("cab_trim", "cab", 15, 15.5, 24, 25, 8, 34, 4)
+    p.append(("cab_front", "cab", [-15, 15, 8], [15, 32, 10], 11))
+    p.append(("cab_front_top", "cab", [-15, 38, 8], [15, 42, 10], 11))
+    p.append(("cab_back", "cab", [-15, 15, 32], [15, 22, 34], 11))
+    for zc in (9, 33):
+        p += sym(f"cab_post{zc}", "cab", 13, 15, 32, 42, zc - 1, zc + 1, 11)
+    p.append(("cab_roof", "cab", [-17, 42, 6], [17, 45, 36], 0))
+    p.append(("coupler", "frame", [-2, 9, 36], [2, 11, 42], 0))
+    return half(p)
+
+
+CARTS["steam_train"] = coach_parts()
+CARTS["steam_locomotive"] = locomotive_parts()
+STEAM_PALETTE = ["#151515", "#3a3a3a", "#b22222", "#1f5a32", "#d4af37", "#f5d76e", "#efe6cc", "#9a6a3a",
+                 "#5a3a1e", "#ffe680", "#ffffff", "#6a1a2a", "#2a4a7a", "#9aa0a8", "#c8c0a8", "#7a1414"]
+PALETTES["steam_train"] = STEAM_PALETTE
+PALETTES["steam_locomotive"] = STEAM_PALETTE
+
+
+# ---- Train track (3 blocks wide). Palette texture: 0 ballast, 1 dark ballast, 2 tie, 3 rail, 4 rail shadow.
+TRAIN_TRACK_PALETTE = ["#6e6a64", "#57534e", "#5c3d22", "#a6abb3", "#6a6e75"] + ["#000000"] * 11
+
+
+def tbox(frm, to, color, rotation=None):
+    e = {"from": frm, "to": to, "faces": faces_for(color)}
+    if rotation:
+        e["rotation"] = rotation
+    return e
+
+
+def train_straight():
+    els = [tbox([-16, 0, 0], [32, 1, 16], 0)]
+    for z in (0.75, 4.75, 8.75, 12.75):
+        els.append(tbox([-14, 1, z], [30, 2, z + 2.5], 2))
+    for x in (-6, 20):
+        els.append(tbox([x, 2, 0], [x + 2, 4, 16], 3))
+    return els
+
+
+def train_curve():
+    """A wide 90-degree curve covering the corner block and the block either side of it (facing north: it comes
+    in from the south edge of the block south of the corner and leaves at the east edge of the block east of it)."""
+    els = []
+    def rot(a):
+        return {"origin": [32, 0, 32], "axis": "y", "angle": -a}
+    for k in range(9):
+        els.append(tbox([-16, 0, 27.5], [30, 1, 36.5], 0, rot(5 + 10 * k)))
+    n_ties = 12
+    for k in range(n_ties):
+        a = (k + 0.5) * 90 / n_ties
+        els.append(tbox([-14, 1, 30.75], [30, 2, 33.25], 2, rot(a)))
+    for r in (11, 37):
+        segs = 12
+        for k in range(segs):
+            a = (k + 0.5) * 90 / segs
+            half_len = r * math.sin(math.radians(90 / segs / 2)) + 0.3
+            els.append(tbox([32 - r - 1, 2, 32 - half_len], [32 - r + 1, 4, 32 + half_len], 3, rot(a)))
+    return els
+
+
+def slope_of(elements):
+    rot = {"angle": 45, "axis": "x", "origin": [8, 8, 8], "rescale": True}
+    out = []
+    for e in elements:
+        e = dict(e)
+        e["from"] = [e["from"][0], e["from"][1] + 7, e["from"][2]]
+        e["to"] = [e["to"][0], e["to"][1] + 7, e["to"][2]]
+        e["rotation"] = rot
+        out.append(e)
+    return out
+
+
+# ---- Dreamineer Team maintenance cart (normal size). Texture 128x128: palette cells, with the
+# "DREAMINEER TEAM" lettering in the bottom-right corner (cells 14 and 15).
+MAINT_PALETTE = ["#151515", "#3a3d44", "#6b35c0", "#4a1f8a", "#d4af37", "#ff9a1f", "#efe6cc", "#9a6a3a",
+                 "#5a3a1e", "#ffe680", "#ffffff", "#9aa0a8", "#7a4fd0", "#c0c4ca", "#4a1f8a", "#4a1f8a"]
+
+
+def maint_texture():
+    img = palette_texture(MAINT_PALETTE).resize((128, 128), Image.NEAREST)
+    d = ImageDraw.Draw(img)
+    d.rectangle([64, 96, 127, 127], fill=hexc("#4a1f8a"))
+    d.rectangle([64, 96, 127, 97], fill=hexc("#d4af37"))
+    d.rectangle([64, 126, 127, 127], fill=hexc("#d4af37"))
+    try:
+        font = ImageFont.load_default(size=10)
+    except TypeError:
+        font = ImageFont.load_default()
+    for text, y in (("DREAMINEER", 99), ("TEAM", 112)):
+        w = d.textlength(text, font=font)
+        d.text((96 - w / 2, y), text, font=font, fill=hexc("#ffffff"))
+    return img
+
+
+LETTER_UV = [8, 12, 16, 16]
+
+
+def maint_model():
+    def b(frm, to, c, faces=None):
+        f = faces_for(c)
+        if faces:
+            f.update(faces)
+        return {"from": frm, "to": to, "faces": f}
+    els = []
+    for x0, x1 in ((0, 2), (14, 16)):
+        for z0, z1 in ((-6, -1), (17, 22)):
+            els.append(b([x0, 8, z0], [x1, 13, z1], 0))
+    els.append(b([1, 10, -8], [15, 12, 26], 1))                 # chassis
+    els.append(b([2, 12, -8], [14, 17, 2], 2))                  # hood
+    els.append(b([1, 10, -9], [15, 13, -8], 1))                 # bumper
+    els.append(b([3, 14, -8.5], [5, 16, -8], 9))                # headlights
+    els.append(b([11, 14, -8.5], [13, 16, -8], 9))
+    els.append(b([3, 12, 4], [13, 15, 10], 8))                  # seat
+    els.append(b([3, 15, 9], [13, 21, 11], 8))                  # seat back
+    els.append(b([7, 12, 1], [9, 19, 3], 0))                    # steering column
+    els.append(b([5, 18.5, 0.5], [11, 19.5, 4], 0))             # steering wheel
+    for x0, x1 in ((2, 3), (13, 14)):
+        for z0, z1 in ((-1, 0), (10, 11)):
+            els.append(b([x0, 12, z0], [x1, 30, z1], 11))       # roof posts
+    els.append(b([1, 30, -3], [15, 31.5, 12], 6))               # roof
+    els.append(b([7, 31.5, 4], [9, 33, 6], 5))                  # amber beacon
+    els.append(b([1, 12, 11], [15, 13, 26], 7))                 # cargo bed floor
+    letters = {"uv": LETTER_UV, "texture": "#0"}
+    els.append(b([0.5, 12, 11], [1.5, 18, 26], 3, {"west": letters}))
+    els.append(b([14.5, 12, 11], [15.5, 18, 26], 3, {"east": letters}))
+    els.append(b([1, 12, 25], [15, 18, 26], 3))                 # tailgate
+    els.append(b([1.5, 13, 11], [14.5, 18, 11.5], 3))           # bed front
+    return {"textures": {"0": f"{NS}:item/maintenance_cart", "particle": f"{NS}:item/maintenance_cart"},
+            "elements": els, "display": GUI_DISPLAY}
+
+
 GUI_DISPLAY = {
     "gui": {"rotation": [30, 225, 0], "translation": [0, -2, 0], "scale": [0.45, 0.45, 0.45]},
     "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.25, 0.25, 0.25]},
@@ -367,7 +558,7 @@ def cart_model(name):
         e = {"name": pname, "from": frm, "to": to, "faces": faces_for(color)}
         elements.append(e)
     return {
-        "credit": "Darkride Coasters - edit in Blockbench (open the .bbmodel in /blockbench)",
+        "credit": "Dreamineer Department - edit in Blockbench (open the .bbmodel in /blockbench)",
         "textures": {"0": f"{NS}:item/cart/{name}", "particle": f"{NS}:item/cart/{name}"},
         "elements": elements,
         "display": GUI_DISPLAY,
@@ -517,7 +708,7 @@ def item_def(name, model):
 
 
 def main():
-    lang = {"itemGroup.darkride": "Darkride Coasters", "item.darkride.ride_wrench": "Ride Wrench"}
+    lang = {"itemGroup.darkride": "Dreamineer Department", "item.darkride.ride_wrench": "Ride Wrench"}
 
     # Invisible path blocks: a model with no shape, only a particle texture (shown while holding the wrench).
     icons = track_icons()
@@ -527,7 +718,7 @@ def main():
         parts = [{"apply": {"model": f"{NS}:block/{kind}"}}]
         if kind in TRACK_KINDS:
             # Visible track drawn on the control block (applied by clicking it with a track piece).
-            for style in ("steel", "wooden", "darkride"):
+            for style in ("steel", "wooden", "darkride", "train"):
                 for shape in ("straight", "curve", "slope"):
                     for d, y in HORIZONTAL_Y.items():
                         part = {"when": {"skin": style, "shape": shape, "skin_facing": d},
@@ -609,6 +800,19 @@ def main():
     # Decorative track
     dtex = decor_textures()
     builders = {"straight": decor_straight, "curve": decor_curve, "slope": decor_slope}
+    save_png(palette_texture(TRAIN_TRACK_PALETTE), "textures/block/decor/train_track.png")
+    train_builders = {"straight": train_straight, "curve": train_curve, "slope": lambda: slope_of(train_straight())}
+    for shape, fn in train_builders.items():
+        name = f"train_track_{shape}"
+        write_json(f"models/block/{name}.json", {
+            "textures": {"0": f"{NS}:block/decor/train_track", "particle": f"{NS}:block/decor/train_track"},
+            "elements": fn(),
+            "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, -3, 0], "scale": [0.3, 0.3, 0.3]}},
+        })
+        write_json(f"blockstates/{name}.json", {"variants": {
+            f"facing={d}": {"model": f"{NS}:block/{name}", **({"y": y} if y else {})} for d, y in HORIZONTAL_Y.items()}})
+        item_def(name, f"{NS}:block/{name}")
+        lang[f"block.darkride.{name}"] = f"Train Track ({shape.title()})"
     for style, img in dtex.items():
         save_png(img, f"textures/block/decor/{style}_track.png")
         for shape, fn in builders.items():
@@ -639,6 +843,13 @@ def main():
         item_def(f"cart/{name}", f"{NS}:item/cart/{name}")
         with open(os.path.join(bb_dir, f"{name}.bbmodel"), "w") as f:
             json.dump(bbmodel(name, img), f, indent=1)
+    lang["item.darkride.cart.steam_train"] = "Steam Train"
+
+    # Maintenance cart
+    save_png(maint_texture(), "textures/item/maintenance_cart.png")
+    write_json("models/item/maintenance_cart.json", maint_model())
+    item_def("maintenance_cart", f"{NS}:item/maintenance_cart")
+    lang["item.darkride.maintenance_cart"] = "Dreamineer Team Maintenance Cart"
 
     # Dreamineer Chest (item look only; it places a normal chest full of the mod's items)
     dpal = ["#2a1050", "#4a1f8a", "#6b35c0", "#9a6ae8", "#d4af37", "#f5d76e", "#fff3b0", "#ffffff",

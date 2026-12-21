@@ -8,9 +8,32 @@ public final class CartModels {
 			"darkride:cart/shell_pod",
 			"darkride:cart/mine_train",
 			"darkride:cart/coaster_car",
+			"darkride:cart/steam_train",
 			"darkride:cart/none");
 
 	private CartModels() {
+	}
+
+	public static final String STEAM_TRAIN = "darkride:cart/steam_train";
+
+	/** A model that runs ahead of the riders' car (the steam train's locomotive), or null. */
+	public static String lead(String cart) {
+		return cart.equals(STEAM_TRAIN) ? "darkride:cart/steam_locomotive" : null;
+	}
+
+	/** Blocks between the lead model and the riders' car. */
+	public static double leadGap(String cart) {
+		return 4.0;
+	}
+
+	/** Display scale (the train models are drawn at half size so they can be bigger than a normal model allows). */
+	public static float scale(String cart) {
+		return cart.equals(STEAM_TRAIN) ? 2f : 1f;
+	}
+
+	/** How much higher riders sit (the train coach has a raised floor). */
+	public static double seatLift(String cart) {
+		return cart.equals(STEAM_TRAIN) ? 0.45 : 0;
 	}
 
 	public static String shortName(String id) {

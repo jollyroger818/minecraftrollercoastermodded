@@ -1,4 +1,4 @@
-# Darkride Coasters
+# Dreamineer Department
 
 A Fabric mod for **Minecraft Java 26.4.1** for building roller coasters and Disney-style dark rides.
 You lay out a ride with invisible path blocks, then dress it up with scenery, decorative track and cart models.
@@ -7,9 +7,9 @@ It works alongside Axiom, so you can copy and paste whole track sections.
 ## Install
 
 1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
-   **darkride-coasters-jar** under *Artifacts*. Unzip it to get `darkride-coasters-0.6.0.jar`.
+   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.7.0.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
-3. Launch the Fabric 26.4.1 profile. Everything is in the **Darkride Coasters** creative tab.
+3. Launch the Fabric 26.4.1 profile. Everything is in the **Dreamineer Department** creative tab.
    The first item there is the **Dreamineer Chest**: place it and open it to get one of every item in the mod
    (track pieces and cart models come in two bundles inside).
    `/darkride kit [players]` gives one too (handy in survival or on a server).
@@ -123,6 +123,29 @@ Other commands: `/darkride reset [x y z]`, `/darkride info` (settings of the blo
   or `/darkride set interval 20`. Choose the sound with `/darkride set sound minecraft:ambient.cave 1.0 1.0` and the
   range with `/darkride set range 24`. Use it for ambient zones and spooky one-shots.
 
+## Park train
+
+- **Train Track** (straight, curve, slope) is three blocks wide and is ride path like the other track pieces. Lay
+  the straight pieces in a line; the train runs down the middle block. The **curve** piece is a wide sweep that
+  covers the corner block and the block on either side of it: place it on the corner block (facing the way the
+  train comes in, then turning right; rotate yourself to change it) and use plain **Ride Path** for the blocks on
+  either side of the corner, so the straight pieces don't overlap the curve.
+- **Steam Train**: set a station's cart to `darkride:cart/steam_train` (wrench-click the station or use the
+  Control Panel). An original old-time steam locomotive runs at the front and pulls an open passenger coach about
+  4.5 blocks behind it, following the same track round corners. Riders sit in the coach. Both are sized to the
+  train track (wheels on the rails, about 2 blocks wide).
+
+## Dreamineer Team maintenance cart
+
+Place the **Dreamineer Team Maintenance Cart** item on the ground to park a little utility cart with
+"DREAMINEER TEAM" lettering on the cargo bed.
+
+- Right-click it to get in. **W/S** drive and reverse, **A/D** steer, **Jump** honks, **Sneak** gets out.
+  It climbs one-block steps and a second player can ride along.
+- **Sneak + right-click** opens the 27-slot cargo bed.
+- **Sneak + punch** an empty cart picks it back up as an item, cargo included.
+- It's saved with the world, cargo included.
+
 ## Cart models and Blockbench
 
 Three carts ship with the mod: `darkride:cart/shell_pod`, `darkride:cart/mine_train` and `darkride:cart/coaster_car`
@@ -145,7 +168,10 @@ GeckoLib animatronics. Display entities (`/summon item_display`) already work we
 
 ## For developers
 
-- Java 25. `./gradlew build` makes `build/libs/darkride-coasters-<version>.jar`. `./gradlew runClient` opens a test game.
+- The mod's display name is Dreamineer Department, but its internal id is still `darkride` (block ids like
+  `darkride:track`), so worlds built with earlier versions keep all their blocks.
+
+- Java 25. `./gradlew build` makes `build/libs/dreamineer-department-<version>.jar`. `./gradlew runClient` opens a test game.
 - `tools/generate_assets.py` regenerates textures, models, blockstates and the Blockbench files (needs Python + Pillow).
   It overwrites hand-edited assets, so remove an entry from it before re-running if you've customised that file.
 - Code layout: `block/` blocks, `item/` the wrench, `ride/` the ride engine (`RideCar` moves one car, `RideManager`

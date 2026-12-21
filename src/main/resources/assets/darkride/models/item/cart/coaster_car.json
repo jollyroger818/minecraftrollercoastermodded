@@ -1,5 +1,5 @@
 {
-  "credit": "Darkride Coasters - edit in Blockbench (open the .bbmodel in /blockbench)",
+  "credit": "Dreamineer Department - edit in Blockbench (open the .bbmodel in /blockbench)",
   "textures": {
     "0": "darkride:item/cart/coaster_car",
     "particle": "darkride:item/cart/coaster_car"

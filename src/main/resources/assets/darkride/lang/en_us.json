@@ -27,10 +27,15 @@
   "block.darkride.steel_track_straight": "Steel Track (Straight)",
   "block.darkride.stop_track": "Stop Block",
   "block.darkride.track": "Ride Path",
+  "block.darkride.train_track_curve": "Train Track (Curve)",
+  "block.darkride.train_track_slope": "Train Track (Slope)",
+  "block.darkride.train_track_straight": "Train Track (Straight)",
   "block.darkride.trigger_track": "Scene Trigger Block",
   "block.darkride.wooden_track_curve": "Wooden Track (Curve)",
   "block.darkride.wooden_track_slope": "Wooden Track (Slope)",
   "block.darkride.wooden_track_straight": "Wooden Track (Straight)",
+  "item.darkride.cart.steam_train": "Steam Train",
+  "item.darkride.maintenance_cart": "Dreamineer Team Maintenance Cart",
   "item.darkride.ride_wrench": "Ride Wrench",
-  "itemGroup.darkride": "Darkride Coasters"
+  "itemGroup.darkride": "Dreamineer Department"
 }

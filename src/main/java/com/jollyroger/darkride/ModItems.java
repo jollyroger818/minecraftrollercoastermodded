@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.Block;
 
 public final class ModItems {
 	public static final Item RIDE_WRENCH = register("ride_wrench");
+	public static final Item MAINTENANCE_CART = registerItem("maintenance_cart",
+			p -> new com.jollyroger.darkride.item.MaintenanceCartItem(p.stacksTo(1)));
 
 	private ModItems() {
 	}
@@ -23,6 +25,11 @@ public final class ModItems {
 		return Registry.register(BuiltInRegistries.ITEM, key, new RideWrenchItem(new Item.Properties().setId(key).stacksTo(1)));
 	}
 
+	private static Item registerItem(String name, java.util.function.Function<Item.Properties, Item> factory) {
+		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, DarkRide.id(name));
+		return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(new Item.Properties().setId(key)));
+	}
+
 	public static void initialize() {
 		CreativeModeTab tab = FabricCreativeModeTab.builder()
 				.title(Component.translatable("itemGroup.darkride"))
@@ -30,6 +37,7 @@ public final class ModItems {
 				.displayItems((params, output) -> {
 					output.accept(DreamineerChest.create());
 					output.accept(RIDE_WRENCH);
+					output.accept(MAINTENANCE_CART);
 					for (Block block : ModBlocks.ALL) {
 						output.accept(block);
 					}

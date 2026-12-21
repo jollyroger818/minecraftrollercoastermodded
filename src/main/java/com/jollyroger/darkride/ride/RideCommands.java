@@ -81,6 +81,12 @@ public final class RideCommands {
 						.then(Commands.argument("players", EntityArgument.players())
 								.executes(ctx -> board(ctx, EntityArgument.getPlayers(ctx, "players"))))));
 
+		// The Dreamineer Chest: a chest holding the wrench and every block in the mod.
+		root.then(Commands.literal("kit").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+				.executes(ctx -> giveKit(java.util.List.of(ctx.getSource().getPlayerOrException())))
+				.then(Commands.argument("players", EntityArgument.players())
+						.executes(ctx -> giveKit(EntityArgument.getPlayers(ctx, "players")))));
+
 		LiteralArgumentBuilder<CommandSourceStack> admin = Commands.literal("set");
 		addSetters(admin, RideCommands::lookedAt);
 		root.then(admin.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)));
@@ -122,6 +128,15 @@ public final class RideCommands {
 		root.then(car);
 
 		dispatcher.register(root);
+	}
+
+	private static int giveKit(java.util.Collection<ServerPlayer> players) {
+		for (ServerPlayer p : players) {
+			net.minecraft.world.item.ItemStack chest = com.jollyroger.darkride.DreamineerChest.create();
+			// Adds to the inventory, or drops it at the player's feet if the inventory is full.
+			p.getInventory().placeItemBackInInventory(chest, net.minecraft.util.Prediction.SERVER_ONLY);
+		}
+		return players.size();
 	}
 
 	private static int board(CommandContext<CommandSourceStack> ctx, java.util.Collection<ServerPlayer> players) throws CommandSyntaxException {

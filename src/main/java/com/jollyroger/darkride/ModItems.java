@@ -28,6 +28,7 @@ public final class ModItems {
 				.title(Component.translatable("itemGroup.darkride"))
 				.icon(() -> new ItemStack(RIDE_WRENCH))
 				.displayItems((params, output) -> {
+					output.accept(DreamineerChest.create());
 					output.accept(RIDE_WRENCH);
 					for (Block block : ModBlocks.ALL) {
 						output.accept(block);

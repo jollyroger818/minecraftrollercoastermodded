@@ -489,6 +489,7 @@ public class RideCar {
 			DarkRide.LOGGER.info("[ride {}] ended at {}", tag, from.toShortString());
 		}
 		for (ServerPlayer p : riders) {
+			RideManager.markFinished(p);
 			p.stopRiding();
 			if (!onboardSound.isEmpty()) {
 				Cmd.run(level, p, p.position(), "stopsound @s record " + onboardSound);

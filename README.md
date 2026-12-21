@@ -10,6 +10,8 @@ It works alongside Axiom, so you can copy and paste whole track sections.
    **darkride-coasters-jar** under *Artifacts*. Unzip it to get `darkride-coasters-0.2.0.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
 3. Launch the Fabric 26.4.1 profile. Everything is in the **Darkride Coasters** creative tab.
+   The first item there is the **Dreamineer Chest**: place it and open it to get the wrench and a stack of every block.
+   `/darkride kit [players]` gives one too (handy in survival or on a server).
 
 On a server, the server and every player need the mod.
 
@@ -22,8 +24,9 @@ On a server, the server and every player need the mod.
 4. Swap some path blocks for control blocks (see below), for example a **Speed Block**.
 5. To ride, either:
    - right-click the station with anything but the wrench (it has a thin clickable pad at the bottom), or
-   - place a **Ride Activator** near the station and wire a button or pressure plate to it. On each redstone pulse it
-     brings a car to the nearest station (within 16 blocks), seats everyone standing on the station and sends them off.
+   - walk into a **Ride Activator**. Place it right above the station and stepping onto the station starts the ride.
+     It brings a car to the nearest station (within 16 blocks), seats you and everyone standing on the station, and
+     sends them off. It also works from a redstone pulse (button, pressure plate, command block).
    Friends who click the same station during boarding join the same car (set seats with `/darkride set seats 2`).
 
 The ride ends when the car gets back to a station, or reaches the end of the path.
@@ -44,7 +47,7 @@ Every ride block is invisible, has no collision and only shows while you hold th
 | Scene Trigger Block | Runs commands as the car passes. `@s` is the rider. Separate several with `&&`. | - | `/darkride set command playsound minecraft:entity.ghast.scream master @a ~ ~ ~ && particle minecraft:soul ~ ~2 ~ 1 1 1 0.02 40` |
 | Lift Hill Block | Chain lift: pulls the car at a steady speed (with chain sounds) until the track tips downhill | 1 to 24 blocks/sec | `/darkride set speed 3` |
 | Gravity Block | Coaster physics on: faster downhill, slower uphill | - | - |
-| Ride Activator | Not part of the path. A redstone pulse starts a ride from the nearest station for everyone standing on it. | Sneak-click shows which station it starts | - |
+| Ride Activator | Not part of the path. Walking into it (or a redstone pulse) starts a ride from the nearest station for you and everyone standing on it. | Sneak-click shows which station it starts | - |
 | Station Block | Boarding, start and finish. Clicking it (without the wrench) boards. | Cart model | `/darkride set cart darkride:cart/mine_train`, `set wait 5` (boarding time), `set seats 2`, `set soundtrack <sound id>`, `set camera false` |
 
 Use `/darkride setat <x y z> ...` instead of `set` to change a block by its coordinates (handy in command blocks).

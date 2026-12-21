@@ -28,6 +28,7 @@ public final class RideManager {
 	private static final List<RideCar> CARS = new ArrayList<>();
 	/** Tags of cars that exist right now; car entities without one are leftovers from a restart. */
 	static final java.util.Set<String> LIVE_TAGS = new java.util.HashSet<>();
+	private static final java.util.Map<java.util.UUID, Long> FINISHED_AT = new java.util.HashMap<>();
 	private static final int MARKER_RADIUS = 12;
 	private static int tickCount;
 
@@ -85,11 +86,14 @@ public final class RideManager {
 	 * Ride Activator: seat everyone standing on the station (up to the station's seat count, extra
 	 * cars for the rest) and send them off.
 	 */
-	public static void dispatch(ServerLevel level, BlockPos station) {
+	public static void dispatch(ServerLevel level, BlockPos station, ServerPlayer stepper) {
 		List<ServerPlayer> waiting = new ArrayList<>();
+		if (stepper != null) {
+			waiting.add(stepper);
+		}
 		for (ServerPlayer p : level.players()) {
 			BlockPos at = p.blockPosition();
-			if ((at.equals(station) || at.equals(station.above())) && p.getVehicle() == null && carOf(p) == null) {
+			if ((at.equals(station) || at.equals(station.above())) && p.getVehicle() == null && carOf(p) == null && p != stepper) {
 				waiting.add(p);
 			}
 		}
@@ -101,6 +105,16 @@ public final class RideManager {
 				car.departSoon();
 			}
 		}
+	}
+
+	/** True if this player's ride ended in the last 3 seconds (so an activator they're standing in doesn't restart it). */
+	public static boolean justFinished(ServerPlayer player, long now) {
+		Long t = FINISHED_AT.get(player.getUUID());
+		return t != null && now - t < 60;
+	}
+
+	static void markFinished(ServerPlayer player) {
+		FINISHED_AT.put(player.getUUID(), player.level().getGameTime());
 	}
 
 	public static RideCar carOf(ServerPlayer player) {

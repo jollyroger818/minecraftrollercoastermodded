@@ -27,8 +27,8 @@ On a server, the server and every player need the mod.
    - set up a queue with a **Ride Activator** and **Ride Gates** (both invisible without the wrench):
      put the activator in the queue path and a row of gates between the queue and the station. Walking into the
      activator brings a car to the nearest station (within 16 blocks) and opens the gates. Step onto the station to
-     board; the car leaves after the station's boarding time and the gates close again. A called car waits up to
-     30 seconds. If you're already standing on the station when the activator fires (for example it's placed right
+     board; the car leaves after the station's boarding time and the gates close again. A called car waits for the station's
+     despawn time (30 seconds by default). If you're already standing on the station when the activator fires (for example it's placed right
      above the station), you're seated and leave right away. Redstone pulses also fire the activator.
    Friends who click the same station during boarding join the same car (set seats with `/darkride set seats 2`).
 

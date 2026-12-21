@@ -41,7 +41,10 @@ public class RideCar {
 	private static final double MIN_GRAVITY_SPEED = 1.5;
 	private static final double MAX_SPEED = 40;
 	/** Degrees per tick the cart turns to follow the track at corners. */
-	private static final float FOLLOW_TURN_RATE = 9f;
+	private static final float FOLLOW_TURN_RATE = 20f;
+	/** Seat names the client reads: turn the rider's camera with the car, or not. */
+	public static final String CAMERA_NAME = "darkride_cam";
+	public static final String SEAT_NAME = "darkride_seat";
 
 	final UUID id = UUID.randomUUID();
 	final ServerLevel level;
@@ -135,6 +138,9 @@ public class RideCar {
 		this.boardTicks = (int) Math.round(settings.waitSeconds * 20);
 		this.despawnTicks = settings.despawnSeconds < 0 ? -1 : (int) Math.round(settings.despawnSeconds * 20);
 		this.cameraFollow = settings.cameraFollow;
+		if (vehicle != null) {
+			vehicle.setCustomName(Component.literal(cameraFollow ? CAMERA_NAME : SEAT_NAME));
+		}
 		this.onboardSound = settings.onboardSound;
 	}
 
@@ -183,8 +189,11 @@ public class RideCar {
 						+ "item:{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":\"" + cartModel + "\"}},"
 						+ "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],"
 						+ "translation:[0f," + (float) -(0.5 + seatLift) + "f,0f],scale:[" + modelScale + "f," + modelScale + "f," + modelScale + "f]}}]";
-		Cmd.run(level, null, p, "summon minecraft:armor_stand " + p.x + " " + p.y + " " + p.z
-				+ " {UUID:" + uuidNbt(vehicleId) + ",Marker:1b,Invisible:1b,NoGravity:1b,Invulnerable:1b,Silent:1b,Tags:[\"" + CAR_TAG + "\",\"" + tag + "\"]"
+		// The seat is an empty item display: displays send their position every tick and glide between updates
+		// (teleport_duration), so riders move smoothly. Its name tells the client mod whether to turn the camera with it.
+		Cmd.run(level, null, p, "summon minecraft:item_display " + p.x + " " + p.y + " " + p.z
+				+ " {UUID:" + uuidNbt(vehicleId) + ",teleport_duration:1,Tags:[\"" + CAR_TAG + "\",\"" + tag + "\"],"
+				+ "CustomName:\"" + (cameraFollow ? CAMERA_NAME : SEAT_NAME) + "\""
 				+ modelNbt + "}");
 		vehicle = level.getEntity(vehicleId);
 		model = hasModel ? level.getEntity(modelId) : null;
@@ -309,7 +318,7 @@ public class RideCar {
 				end();
 				return;
 			}
-			to = first;
+			setNext(first);
 			t = 0;
 			speed = 0;
 		}
@@ -421,6 +430,7 @@ public class RideCar {
 			recent.removeLast();
 		}
 		from = here;
+		noCornerIn = false;
 		t = 0;
 		stepsTaken++;
 
@@ -508,7 +518,7 @@ public class RideCar {
 			end();
 			return;
 		}
-		to = next;
+		setNext(next);
 		if (onLift && to.getY() < from.getY()) {
 			// Over the crest of the lift hill: let gravity take over.
 			onLift = false;
@@ -657,7 +667,7 @@ public class RideCar {
 
 	/** Recent path positions. Averaging them rounds off corners and turns stair-step diagonals into smooth lines. */
 	private final Deque<Vec3> trail = new ArrayDeque<>();
-	private static final int TRAIL = 6;
+	private static final int TRAIL = 3;
 
 	private void moveEntities() {
 		if (looping) {
@@ -669,7 +679,7 @@ public class RideCar {
 			}
 			return;
 		}
-		Vec3 raw = seatPos(from).lerp(seatPos(to), t);
+		Vec3 raw = pathPoint();
 		trail.addLast(raw);
 		while (trail.size() > TRAIL) {
 			trail.removeFirst();
@@ -793,17 +803,102 @@ public class RideCar {
 		}
 
 		applyRotation();
-		if (cameraFollow && Math.abs(step) > 0.001f) {
-			for (ServerPlayer p : riders) {
-				p.forceSetRotation(step, true, 0, true);
+	}
+
+	// ---------------------------------------------------------------- smooth path through corners
+
+	/** The block after `to`, guessed ahead of time so corners can be rounded off before the car gets there. */
+	private BlockPos after;
+	/** Just came out of a loop: there's no corner to round at the start of this block. */
+	private boolean noCornerIn;
+
+	/** The block after `after`, for spotting stair-step diagonals. */
+	private BlockPos after2;
+
+	private void setNext(BlockPos next) {
+		to = next;
+		after = null;
+		after2 = null;
+		if (next == null || next.equals(from)) {
+			return;
+		}
+		after = predict(from, next);
+		if (after != null) {
+			after2 = predict(next, after);
+		}
+	}
+
+	/** Guesses where the car goes after `next` when it came from `prev` (no side effects). */
+	private BlockPos predict(BlockPos prev, BlockPos next) {
+		BlockState st = level.getBlockState(next);
+		if (st.getBlock() instanceof TrackBlock tb && tb.kind() == TrackKind.DIRECTION
+				&& st.getValue(FacingTrackBlock.FACING).getAxis().isHorizontal()) {
+			return railNeighbour(next, st.getValue(FacingTrackBlock.FACING));
+		}
+		recent.addFirst(prev);
+		boolean addedFrom = !prev.equals(from);
+		if (addedFrom) {
+			recent.addFirst(from);
+		}
+		try {
+			return chooseNext(next, new net.minecraft.core.Vec3i(next.getX() - prev.getX(), next.getY() - prev.getY(), next.getZ() - prev.getZ()));
+		} finally {
+			recent.removeFirst();
+			if (addedFrom) {
+				recent.removeFirst();
 			}
 		}
+	}
+
+	/**
+	 * Where the seat is now. Instead of running centre to centre with a sharp turn in each corner block, the car
+	 * follows a curve from the middle of the block edge it came in by to the middle of the edge it leaves by.
+	 * On stair-step diagonals (left, right, left...) it runs straight from edge middle to edge middle, which is a
+	 * straight diagonal line.
+	 */
+	private Vec3 pathPoint() {
+		Vec3 b = seatPos(from), c = seatPos(to);
+		if (from.equals(to)) {
+			return b;
+		}
+		if (t < 0.5) {
+			BlockPos a = recent.peekFirst();
+			if (a != null && !noCornerIn && turn(a, from, to) != 0) {
+				Vec3 p0 = seatPos(a).lerp(b, 0.5), p2 = b.lerp(c, 0.5);
+				boolean zig = after != null && turn(from, to, after) == -turn(a, from, to);
+				BlockPos a2 = recent.size() > 1 ? java.util.List.copyOf(recent).get(1) : null;
+				zig |= a2 != null && turn(a2, a, from) == -turn(a, from, to);
+				return zig ? p0.lerp(p2, 0.5 + t) : bezier(p0, b, p2, 0.5 + t);
+			}
+		} else if (after != null && turn(from, to, after) != 0) {
+			Vec3 p0 = b.lerp(c, 0.5), p2 = c.lerp(seatPos(after), 0.5);
+			BlockPos a = recent.peekFirst();
+			boolean zig = after2 != null && turn(to, after, after2) == -turn(from, to, after);
+			zig |= a != null && !noCornerIn && turn(a, from, to) == -turn(from, to, after);
+			return zig ? p0.lerp(p2, t - 0.5) : bezier(p0, c, p2, t - 0.5);
+		}
+		return b.lerp(c, t);
+	}
+
+	/** 0 if a, b, c run straight (or aren't one flat step each); +1 / -1 for a left / right 90-degree turn at b. */
+	private static int turn(BlockPos a, BlockPos b, BlockPos c) {
+		int x1 = b.getX() - a.getX(), z1 = b.getZ() - a.getZ(), x2 = c.getX() - b.getX(), z2 = c.getZ() - b.getZ();
+		if (x1 * x1 + z1 * z1 != 1 || x2 * x2 + z2 * z2 != 1) {
+			return 0;
+		}
+		return Integer.signum(x1 * z2 - z1 * x2);
+	}
+
+	private static Vec3 bezier(Vec3 p0, Vec3 p1, Vec3 p2, double u) {
+		double v = 1 - u;
+		return p0.scale(v * v).add(p1.scale(2 * v * u)).add(p2.scale(u * u));
 	}
 
 	private void applyRotation() {
 		float bodyYaw = lead != null ? coachYaw : yaw;
 		if (vehicle != null) {
 			vehicle.setYRot(bodyYaw);
+			vehicle.setXRot(Math.clamp(pitch, -89f, 89f));
 		}
 		if (lead != null) {
 			lead.setYRot(yaw);
@@ -872,6 +967,7 @@ public class RideCar {
 		looping = false;
 		BlockPos exit = loopCell.offset((int) Math.round(loopSide.x * loopShift), 0, (int) Math.round(loopSide.z * loopShift));
 		recent.addFirst(loopCell);
+		noCornerIn = true;
 		from = exit;
 		to = exit;
 		t = 0;
@@ -880,7 +976,7 @@ public class RideCar {
 			end();
 			return;
 		}
-		to = next;
+		setNext(next);
 	}
 
 	private Entity firstRider() {
@@ -920,6 +1016,7 @@ public class RideCar {
 		boarding = true;
 		if (state.hasProperty(FacingTrackBlock.FACING)) {
 			lastStep = state.getValue(FacingTrackBlock.FACING).getUnitVec3i();
+			yaw = state.getValue(FacingTrackBlock.FACING).toYRot();
 		}
 		trail.clear();
 		moveEntities();

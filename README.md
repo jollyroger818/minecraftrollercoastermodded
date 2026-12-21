@@ -7,7 +7,7 @@ It works alongside Axiom, so you can copy and paste whole track sections.
 ## Install
 
 1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
-   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.7.3.jar`.
+   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.8.0.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
 3. Launch the Fabric 26.4.1 profile. Everything is in the **Dreamineer Department** creative tab.
    The first item there is the **Dreamineer Chest**: place it and open it to get one of every item in the mod
@@ -88,6 +88,10 @@ with the wrench in your off-hand you can still break and place blocks with your 
 | Entrance Station | Boarding, start and finish. Clicking it (without the wrench) boards. | Cart model | `/dreamineer set cart darkride:cart/mine_train`, `set wait 5` (boarding time), `set seats 2`, `set soundtrack <sound id>`, `set camera false`, `set despawn 60` (or `never`), `set mode unload` / `set mode load`, `set cars 2` |
 
 Use `/dreamineer setat <x y z> ...` instead of `set` to change a block by its coordinates (handy in command blocks).
+
+**Smooth turns:** the car rounds every corner on a curve from edge to edge of the corner block, and runs straight
+along stair-step diagonals instead of zig-zagging. Your view turns with the car every frame (like riding a boat),
+and you can still look around while it does.
 
 **Rotation modes**: `relative` turns the car relative to the direction of travel (90 = face right, 180 = ride backwards).
 `absolute` faces a compass angle (0 south, 90 west, 180 north, -90 east). `look` keeps the car pointed at a block as it rolls past.

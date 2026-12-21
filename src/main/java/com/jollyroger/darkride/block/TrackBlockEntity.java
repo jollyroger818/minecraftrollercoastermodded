@@ -35,6 +35,9 @@ public class TrackBlockEntity extends BlockEntity {
 	public double despawnSeconds = 30;
 	/** Stations: true = unload only (riders get off, the empty car continues to the next station). */
 	public boolean unload = false;
+	/** Loop blocks: radius in blocks, and how many blocks sideways the exit is (+ right, - left). */
+	public double loopRadius = 4;
+	public int loopShift = 1;
 
 	public TrackBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.TRACK, pos, state);
@@ -65,6 +68,8 @@ public class TrackBlockEntity extends BlockEntity {
 		out.putInt("seats", seats);
 		out.putDouble("despawn", despawnSeconds);
 		out.putBoolean("unload", unload);
+		out.putDouble("loop_radius", loopRadius);
+		out.putInt("loop_shift", loopShift);
 	}
 
 	@Override
@@ -85,6 +90,8 @@ public class TrackBlockEntity extends BlockEntity {
 		seats = in.getIntOr("seats", seats);
 		despawnSeconds = in.getDoubleOr("despawn", despawnSeconds);
 		unload = in.getBooleanOr("unload", unload);
+		loopRadius = in.getDoubleOr("loop_radius", loopRadius);
+		loopShift = in.getIntOr("loop_shift", loopShift);
 	}
 
 	/** A one-line summary shown when you sneak-click with the wrench. */
@@ -95,6 +102,8 @@ public class TrackBlockEntity extends BlockEntity {
 			case SPEED -> "Speed block: " + fmt(speed) + " blocks/sec";
 			case LIFT -> "Lift block: climbs at " + fmt(speed) + " blocks/sec";
 			case GRAVITY -> "Gravity block: coaster physics on";
+			case LOOP -> "Loop block: radius " + fmt(loopRadius) + ", exits " + Math.abs(loopShift) + " block(s) to the "
+					+ (loopShift >= 0 ? "right" : "left");
 			case STOP -> "Stop block: waits " + fmt(waitSeconds) + "s";
 			case ROTATION -> rotateMode.equals("look")
 					? "Rotation block: look at " + lookX + " " + lookY + " " + lookZ + " over " + fmt(rotateSeconds) + "s"

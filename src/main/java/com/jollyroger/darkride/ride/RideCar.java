@@ -1,6 +1,7 @@
 package com.jollyroger.darkride.ride;
 
 import com.jollyroger.darkride.DarkRide;
+import com.jollyroger.darkride.block.DecorTrackBlock;
 import com.jollyroger.darkride.block.FacingTrackBlock;
 import com.jollyroger.darkride.block.TrackBlock;
 import com.jollyroger.darkride.block.TrackBlockEntity;
@@ -78,6 +79,16 @@ public class RideCar {
 	// Facing (independent of travel direction)
 	private float yaw;
 	private float pitch;
+	private float sentTilt;
+
+	// Vertical loop in progress
+	private boolean looping;
+	private double loopTheta;
+	private double loopRadius;
+	private int loopShift;
+	private BlockPos loopCell;
+	private Vec3 loopForward;
+	private Vec3 loopSide;
 	private String rotateMode = "relative";
 	private float rotateOffset;
 	private Vec3 lookAt;
@@ -248,10 +259,20 @@ public class RideCar {
 			speed = 0;
 		}
 
+		if (looping) {
+			tickLoop();
+			if (finished) {
+				return;
+			}
+			moveEntities();
+			updateFacing();
+			return;
+		}
+
 		updateSpeed();
 		double dist = speed / 20.0;
 		int guard = 0;
-		while (dist > 1e-9 && !finished && !boarding && waitTicks == 0 && guard++ < 64) {
+		while (dist > 1e-9 && !finished && !boarding && !looping && waitTicks == 0 && guard++ < 64) {
 			double len = segmentLength();
 			double remain = (1 - t) * len;
 			if (dist < remain) {
@@ -350,6 +371,13 @@ public class RideCar {
 					Cmd.run(level, as != null ? as : vehicle, net.minecraft.world.phys.Vec3.atCenterOf(here), be.command);
 				}
 				case DIRECTION -> preferred = state.getValue(FacingTrackBlock.FACING).getUnitVec3i();
+				case LOOP -> {
+					startLoop(here, be);
+					if (looping) {
+						to = here;
+						return;
+					}
+				}
 				case STATION -> {
 					if (stepsTaken > 1) {
 						unloadRiders();
@@ -433,11 +461,18 @@ public class RideCar {
 		return l == 0 ? 1 : l;
 	}
 
-	private static Vec3 seatPos(BlockPos p) {
-		return new Vec3(p.getX() + 0.5, p.getY() + SEAT_HEIGHT, p.getZ() + 0.5);
+	/** Where the seat is when the car is at the center of a path block. Sloped track lifts it half a block. */
+	private Vec3 seatPos(BlockPos p) {
+		double lift = TrackBlock.isSlope(level.getBlockState(p)) ? 0.5 : 0;
+		return new Vec3(p.getX() + 0.5, p.getY() + SEAT_HEIGHT + lift, p.getZ() + 0.5);
 	}
 
 	private void moveEntities() {
+		if (looping) {
+			Vec3 p = loopSeat(loopTheta);
+			vehicle.setPos(p.x, p.y, p.z);
+			return;
+		}
 		Vec3 a = seatPos(from);
 		Vec3 b = seatPos(to);
 		Vec3 p = a.lerp(b, t);
@@ -477,10 +512,14 @@ public class RideCar {
 		}
 		yaw = Mth.wrapDegrees(yaw + step);
 
-		Vec3 d = segmentVector();
-		double h = Math.sqrt(d.x * d.x + d.z * d.z);
-		float targetPitch = boarding ? 0 : (float) (-Mth.atan2(d.y, h == 0 ? 1e-6 : h) * Mth.RAD_TO_DEG);
-		pitch += Math.clamp(targetPitch - pitch, -6f, 6f);
+		if (looping) {
+			pitch = (float) (-loopTheta * Mth.RAD_TO_DEG);
+		} else {
+			Vec3 d = seatPos(to).subtract(seatPos(from));
+			double h = Math.sqrt(d.x * d.x + d.z * d.z);
+			float targetPitch = boarding || d.lengthSqr() == 0 ? 0 : (float) (-Mth.atan2(d.y, h == 0 ? 1e-6 : h) * Mth.RAD_TO_DEG);
+			pitch += Math.clamp(Mth.wrapDegrees(targetPitch - pitch), -8f, 8f);
+		}
 
 		applyRotation();
 		if (cameraFollow && Math.abs(step) > 0.001f) {
@@ -495,10 +534,74 @@ public class RideCar {
 			vehicle.setYRot(yaw);
 		}
 		if (model != null) {
-			// Cart models are built facing north, so turn them around to face the way the car faces.
-			model.setYRot(yaw + 180f);
-			model.setXRot(-pitch);
+			model.setYRot(yaw);
+			// Tilt (hills and loops) goes through the display's transformation, which allows going upside down.
+			float tilt = -pitch;
+			if (Math.abs(Mth.wrapDegrees(tilt - sentTilt)) > 0.5f) {
+				sentTilt = tilt;
+				double a = Math.toRadians(tilt);
+				float qx = (float) Math.sin(a / 2), qw = (float) Math.cos(a / 2);
+				float ty = (float) (-0.5 * Math.cos(a)), tz = (float) (-0.5 * Math.sin(a));
+				Cmd.run(level, null, model.position(), "data merge entity " + model.getUUID()
+						+ " {start_interpolation:0,interpolation_duration:1,transformation:{left_rotation:[" + qx + "f,0f,0f," + qw
+						+ "f],right_rotation:[0f,0f,0f,1f],translation:[0f," + ty + "f," + tz + "f],scale:[1f,1f,1f]}}");
+			}
 		}
+	}
+
+	// ---------------------------------------------------------------- loops
+
+	/** Seat position partway round the loop (theta 0..2π). */
+	private Vec3 loopSeat(double theta) {
+		double r = loopRadius;
+		Vec3 base = new Vec3(loopCell.getX() + 0.5, loopCell.getY(), loopCell.getZ() + 0.5);
+		Vec3 up = new Vec3(0, 1, 0);
+		Vec3 track = base.add(loopForward.scale(r * Math.sin(theta)))
+				.add(up.scale(r * (1 - Math.cos(theta))))
+				.add(loopSide.scale(loopShift * theta / (2 * Math.PI)));
+		Vec3 inward = loopForward.scale(-Math.sin(theta)).add(up.scale(Math.cos(theta)));
+		return track.add(inward.scale(SEAT_HEIGHT));
+	}
+
+	private void startLoop(BlockPos here, TrackBlockEntity be) {
+		double fx = lastStep.getX(), fz = lastStep.getZ();
+		double l = Math.sqrt(fx * fx + fz * fz);
+		if (l == 0) {
+			return;
+		}
+		loopForward = new Vec3(fx / l, 0, fz / l);
+		loopSide = new Vec3(-loopForward.z, 0, loopForward.x); // to the right of travel
+		loopRadius = Math.max(1.5, be.loopRadius);
+		loopShift = be.loopShift;
+		loopCell = here.immutable();
+		loopTheta = 0;
+		looping = true;
+	}
+
+	/** Advances the loop; when it's done, carries on from the block beside the loop entrance. */
+	private void tickLoop() {
+		if (gravity) {
+			speed += -Math.sin(loopTheta) * GRAVITY * 1.414;
+			speed = Math.clamp(speed * 0.998, MIN_GRAVITY_SPEED, MAX_SPEED);
+		} else {
+			speed = approach(speed, targetSpeed, ACCEL);
+		}
+		loopTheta += (speed / 20.0) / loopRadius;
+		if (loopTheta < 2 * Math.PI) {
+			return;
+		}
+		looping = false;
+		BlockPos exit = loopCell.offset((int) Math.round(loopSide.x * loopShift), 0, (int) Math.round(loopSide.z * loopShift));
+		recent.addFirst(loopCell);
+		from = exit;
+		to = exit;
+		t = 0;
+		BlockPos next = chooseNext(exit, lastStep);
+		if (next == null) {
+			end();
+			return;
+		}
+		to = next;
 	}
 
 	private Entity firstRider() {

@@ -107,6 +107,11 @@ def track_icons():
     d.rectangle([2, 4, 13, 5], fill=(240, 190, 40, 255))
     d.rectangle([2, 10, 13, 11], fill=(240, 190, 40, 255))
     icons["ride_gate"] = img
+
+    img, d = icon_base((20, 60, 100, 255), (90, 200, 255, 255))
+    d.ellipse([3, 2, 12, 11], outline=W, width=2)
+    d.line([1, 14, 14, 14], fill=W, width=2)
+    icons["loop_track"] = img
     return icons
 
 
@@ -156,14 +161,40 @@ def belt_texture(frames=16):
     return img
 
 
-def escalator_textures():
-    top = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            c = (170, 170, 175) if x % 2 == 0 else (110, 110, 115)
-            if y in (0, 15):
-                c = (230, 200, 40)
-            top.putpixel((x, y), c + (255,))
+def curve_belt_texture(right, frames=16):
+    """Belt that sweeps round a corner: right turns circle the bottom-right (south-east) corner, left the bottom-left."""
+    img = Image.new("RGBA", (16, 16 * frames))
+    cx = 16 if right else 0
+    for f in range(frames):
+        for y in range(16):
+            for x in range(16):
+                dx, dy = x + 0.5 - cx, y + 0.5 - 16
+                r = math.hypot(dx, dy)
+                ang = math.degrees(math.atan2(dy, dx))
+                ang = ang - f * (90 / frames) * 2 if right else ang + f * (90 / frames) * 2
+                stripe = int(math.floor(ang / 11.25)) % 4 == 0
+                if r > 15:
+                    c = (150, 150, 155)
+                elif stripe:
+                    c = (35, 35, 38)
+                else:
+                    c = (60, 60, 64)
+                img.putpixel((x, y + 16 * f), c + (255,))
+    return img
+
+
+def escalator_textures(down=False, frames=8):
+    """Animated grooved steps; the grooves and yellow step edge scroll along the stairs."""
+    top = Image.new("RGBA", (16, 16 * frames))
+    for f in range(frames):
+        shift = (-f if down else f) * 2
+        for y in range(16):
+            for x in range(16):
+                yy = (y + shift) % 16
+                c = (170, 170, 175) if x % 2 == 0 else (110, 110, 115)
+                if yy in (0, 8):
+                    c = (230, 200, 40)
+                top.putpixel((x, y + 16 * f), c + (255,))
     side = plain((120, 122, 128), 5, 3)
     d = ImageDraw.Draw(side)
     d.rectangle([0, 0, 15, 15], outline=(80, 80, 85, 255))
@@ -378,8 +409,8 @@ def bbmodel(name, img, scale=4):
 def rail_layout(style):
     """Returns (rails x-ranges, tie x-range, rail height range, tie height range)."""
     if style == "darkride":
-        return [(5, 7), (9, 11)], (0, 16), (15, 16), (14, 15)
-    return [(3, 5), (11, 13)], (1, 15), (14, 16), (13, 14)
+        return [(5, 7), (9, 11)], (0, 16), (1, 2), (0, 1)
+    return [(3, 5), (11, 13)], (1, 15), (1, 3), (0, 1)
 
 
 RAIL_UV = [0, 0, 16, 8]
@@ -444,27 +475,22 @@ def decor_curve(style):
 
 
 def decor_slope(style):
-    """Rises toward the north: from the top-south edge of this block to the top of the block to the north + 1 up."""
-    rails, tie, ry, ty = rail_layout(style)
-    length = 16 * math.sqrt(2)
-    rot = {"angle": 45, "axis": "x", "origin": [8, 16, 16]}
+    """Rises toward the north, from the bottom of the south edge to the top of the north edge
+    (like vanilla's raised rail): the flat piece lifted half a block and tilted 45 degrees."""
+    rot = {"angle": 45, "axis": "x", "origin": [8, 8, 8], "rescale": True}
     els = []
-    z0 = 16 - length
-    if style == "darkride":
-        els.append(box([0, ty[0], z0], [16, ty[1], 16], TIE_UV, rot, "floor"))
-    else:
-        for i in range(4):
-            z = z0 + 1 + i * (length - 2) / 4
-            els.append(box([tie[0], ty[0], z], [tie[1], ty[1], z + 2], TIE_UV, rot, "tie"))
-    for x0, x1 in rails:
-        els.append(box([x0, ry[0], z0], [x1, ry[1], 16], RAIL_UV, rot, "rail"))
+    for e in decor_straight(style):
+        e["from"] = [e["from"][0], e["from"][1] + 7, e["from"][2]]
+        e["to"] = [e["to"][0], e["to"][1] + 7, e["to"][2]]
+        e["rotation"] = rot
+        els.append(e)
     return els
 
 
 # --------------------------------------------------------------------------- main
 
 TRACK_KINDS = ["track", "direction_track", "speed_track", "rotation_track", "stop_track",
-               "station_track", "trigger_track", "lift_track", "gravity_track"]
+               "station_track", "trigger_track", "lift_track", "gravity_track", "loop_track"]
 HORIZONTAL_Y = {"north": 0, "east": 90, "south": 180, "west": 270}
 
 
@@ -480,14 +506,25 @@ def main():
     for kind in TRACK_KINDS + ["ride_activator", "ride_gate"]:
         save_png(icons[kind], f"textures/block/{kind}.png")
         write_json(f"models/block/{kind}.json", {"textures": {"particle": f"{NS}:block/{kind}"}})
-        write_json(f"blockstates/{kind}.json", {"multipart": [{"apply": {"model": f"{NS}:block/{kind}"}}]})
+        parts = [{"apply": {"model": f"{NS}:block/{kind}"}}]
+        if kind in TRACK_KINDS:
+            # Visible track drawn on the control block (applied by clicking it with a track piece).
+            for style in ("steel", "wooden", "darkride"):
+                for shape in ("straight", "curve", "slope"):
+                    for d, y in HORIZONTAL_Y.items():
+                        part = {"when": {"skin": style, "shape": shape, "skin_facing": d},
+                                "apply": {"model": f"{NS}:block/{style}_track_{shape}"}}
+                        if y:
+                            part["apply"]["y"] = y
+                        parts.append(part)
+        write_json(f"blockstates/{kind}.json", {"multipart": parts})
         write_json(f"models/item/{kind}.json", {"parent": "minecraft:item/generated",
                                                 "textures": {"layer0": f"{NS}:block/{kind}"}})
         item_def(kind, f"{NS}:item/{kind}")
     names = {"track": "Ride Path", "direction_track": "Direction Block", "speed_track": "Speed Block",
              "rotation_track": "Rotation Block", "stop_track": "Stop Block", "station_track": "Station Block",
              "trigger_track": "Scene Trigger Block", "lift_track": "Lift Hill Block", "gravity_track": "Gravity Block",
-             "ride_activator": "Ride Activator", "ride_gate": "Ride Gate"}
+             "ride_activator": "Ride Activator", "ride_gate": "Ride Gate", "loop_track": "Loop Block"}
     for k, v in names.items():
         lang[f"block.darkride.{k}"] = v
 
@@ -508,8 +545,12 @@ def main():
     with open(os.path.join(A, "textures/block/walkway_belt.png.mcmeta"), "w") as f:
         json.dump({"animation": {"frametime": 2}}, f, indent=2)
     esc_top, esc_side = escalator_textures()
+    esc_down_top, _ = escalator_textures(down=True)
     save_png(esc_side, "textures/block/escalator_side.png")
-    save_png(esc_top, "textures/block/escalator_steps.png")
+    for name, img in (("escalator_steps", esc_top), ("escalator_steps_down", esc_down_top)):
+        save_png(img, f"textures/block/{name}.png")
+        with open(os.path.join(A, f"textures/block/{name}.png.mcmeta"), "w") as f:
+            json.dump({"animation": {"frametime": 3}}, f, indent=2)
     write_json("models/block/moving_walkway.json", {"parent": "minecraft:block/cube", "textures": {
         "particle": f"{NS}:block/escalator_side", "down": f"{NS}:block/escalator_side", "up": f"{NS}:block/walkway_belt",
         "north": f"{NS}:block/escalator_side", "south": f"{NS}:block/escalator_side",
@@ -519,15 +560,32 @@ def main():
     item_def("moving_walkway", f"{NS}:block/moving_walkway")
     lang["block.darkride.moving_walkway"] = "Moving Walkway"
 
-    # Escalator: vanilla stairs model (its high step is on the east side), rotated so the high step faces FACING.
-    write_json("models/block/escalator.json", {"parent": "minecraft:block/stairs", "textures": {
-        "particle": f"{NS}:block/escalator_side", "bottom": f"{NS}:block/escalator_side",
-        "top": f"{NS}:block/escalator_steps", "side": f"{NS}:block/escalator_side"}})
+    # Escalators: vanilla stairs model (its high step is on the east side), rotated so the high step faces FACING.
     esc_y = {"east": 0, "south": 90, "west": 180, "north": 270}
-    write_json("blockstates/escalator.json", {"variants": {
-        f"facing={d}": {"model": f"{NS}:block/escalator", **({"y": y, "uvlock": True} if y else {})} for d, y in esc_y.items()}})
-    item_def("escalator", f"{NS}:block/escalator")
-    lang["block.darkride.escalator"] = "Escalator"
+    for name, steps, label in (("escalator", "escalator_steps", "Escalator (Up)"),
+                               ("escalator_down", "escalator_steps_down", "Escalator (Down)")):
+        write_json(f"models/block/{name}.json", {"parent": "minecraft:block/stairs", "textures": {
+            "particle": f"{NS}:block/escalator_side", "bottom": f"{NS}:block/escalator_side",
+            "top": f"{NS}:block/{steps}", "side": f"{NS}:block/escalator_side"}})
+        write_json(f"blockstates/{name}.json", {"variants": {
+            f"facing={d}": {"model": f"{NS}:block/{name}", **({"y": y} if y else {})} for d, y in esc_y.items()}})
+        item_def(name, f"{NS}:block/{name}")
+        lang[f"block.darkride.{name}"] = label
+
+    # Curved moving walkways (animated belt that sweeps round the corner)
+    for name, right, label in (("moving_walkway_curve_right", True, "Moving Walkway (Right Curve)"),
+                               ("moving_walkway_curve_left", False, "Moving Walkway (Left Curve)")):
+        save_png(curve_belt_texture(right), f"textures/block/{name}.png")
+        with open(os.path.join(A, f"textures/block/{name}.png.mcmeta"), "w") as f:
+            json.dump({"animation": {"frametime": 2}}, f, indent=2)
+        write_json(f"models/block/{name}.json", {"parent": "minecraft:block/cube", "textures": {
+            "particle": f"{NS}:block/escalator_side", "down": f"{NS}:block/escalator_side", "up": f"{NS}:block/{name}",
+            "north": f"{NS}:block/escalator_side", "south": f"{NS}:block/escalator_side",
+            "east": f"{NS}:block/escalator_side", "west": f"{NS}:block/escalator_side"}})
+        write_json(f"blockstates/{name}.json", {"variants": {
+            f"facing={d}": {"model": f"{NS}:block/{name}", **({"y": y} if y else {})} for d, y in HORIZONTAL_Y.items()}})
+        item_def(name, f"{NS}:block/{name}")
+        lang[f"block.darkride.{name}"] = label
 
     # Decorative track
     dtex = decor_textures()

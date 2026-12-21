@@ -5,18 +5,15 @@
     },
     "facing=south": {
       "model": "darkride:block/escalator",
-      "y": 90,
-      "uvlock": true
+      "y": 90
     },
     "facing=west": {
       "model": "darkride:block/escalator",
-      "y": 180,
-      "uvlock": true
+      "y": 180
     },
     "facing=north": {
       "model": "darkride:block/escalator",
-      "y": 270,
-      "uvlock": true
+      "y": 270
     }
   }
 }

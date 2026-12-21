@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "darkride:block/moving_walkway_curve_right"
+    },
+    "facing=east": {
+      "model": "darkride:block/moving_walkway_curve_right",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "darkride:block/moving_walkway_curve_right",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "darkride:block/moving_walkway_curve_right",
+      "y": 270
+    }
+  }
+}

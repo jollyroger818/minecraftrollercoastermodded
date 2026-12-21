@@ -19,7 +19,9 @@ public enum TrackKind {
 	/** Chain lift: pulls the car up at a steady speed until the track goes downhill. */
 	LIFT("lift_track"),
 	/** Turns gravity mode on: the car speeds up going down and slows going up. */
-	GRAVITY("gravity_track");
+	GRAVITY("gravity_track"),
+	/** Vertical loop: the car goes up and over in a circle, then carries on from the block beside the entrance. */
+	LOOP("loop_track");
 
 	public final String id;
 

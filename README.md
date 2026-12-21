@@ -7,7 +7,7 @@ It works alongside Axiom, so you can copy and paste whole track sections.
 ## Install
 
 1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
-   **darkride-coasters-jar** under *Artifacts*. Unzip it to get `darkride-coasters-0.3.0.jar`.
+   **darkride-coasters-jar** under *Artifacts*. Unzip it to get `darkride-coasters-0.4.0.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
 3. Launch the Fabric 26.4.1 profile. Everything is in the **Darkride Coasters** creative tab.
    The first item there is the **Dreamineer Chest**: place it and open it to get the wrench and a stack of every block.
@@ -56,6 +56,7 @@ Every ride block is invisible, has no collision and only shows while you hold th
 | Scene Trigger Block | Runs commands as the car passes. `@s` is the rider. Separate several with `&&`. | - | `/darkride set command playsound minecraft:entity.ghast.scream master @a ~ ~ ~ && particle minecraft:soul ~ ~2 ~ 1 1 1 0.02 40` |
 | Lift Hill Block | Chain lift: pulls the car at a steady speed (with chain sounds) until the track tips downhill | 1 to 24 blocks/sec | `/darkride set speed 3` |
 | Gravity Block | Coaster physics on: faster downhill, slower uphill | - | - |
+| Loop Block | Vertical loop. The car goes up and over in a circle, then carries on from the block beside the entrance (1 block to the right by default), so continue your track from there. Give it room: the loop is twice the radius tall. | Radius 3 to 10 | `/darkride set loop 5 1` (radius, sideways shift: + right, - left) |
 | Ride Activator | Not part of the path. Walking into it (or a redstone pulse) starts a ride from the nearest station for you and everyone standing on it. | Sneak-click shows which station it starts | - |
 | Ride Gate | Not part of the path. An invisible wall that opens while a car waits at the nearest station. | - | - |
 | Station Block | Boarding, start and finish. Clicking it (without the wrench) boards. | Cart model | `/darkride set cart darkride:cart/mine_train`, `set wait 5` (boarding time), `set seats 2`, `set soundtrack <sound id>`, `set camera false`, `set despawn 60` (or `never`), `set mode unload` / `set mode load` |
@@ -81,10 +82,17 @@ Other commands: `/darkride info` (settings of the block you're looking at), `/da
 
 ## Scenery blocks
 
-- **Decorative track**: steel, wooden and dark-ride styles, each with a straight, curve and slope piece.
-  They don't do anything; place them **directly under** the invisible path so the rails sit under the cart.
-- **Moving Walkway**: carries anyone standing on it the way it faces. Sneak to stand still.
-- **Escalator**: stair-shaped walkway. Place a staircase of them facing uphill (or downhill).
+- **Track pieces** (steel, wooden and dark-ride styles; straight, curve and slope): visible track that sits on
+  the block below it and **is ride path too**, so you can build a whole coaster out of them. Each piece faces the
+  way you look when placing it; slopes rise toward that direction (place them going uphill) and the car rides up
+  them smoothly.
+- **Track on control blocks**: click any control block (speed, stop, station, loop...) with a track piece to draw
+  that track on it, facing the way you're looking. Click again with the same piece to remove it. The block keeps
+  working; it just looks like track now.
+- **Moving Walkway**: carries anyone standing on it the way it faces. Sneak to stand still. The **Right Curve** and
+  **Left Curve** pieces turn the flow 90°: place them facing the way people arrive.
+- **Escalator (Up)** and **Escalator (Down)**: animated stair-shaped walkways. Place a staircase of them with the
+  high step uphill (face uphill when placing); the up one carries you up, the down one carries you down.
 - **Speaker**: plays a sound. Right-click to preview, power it with redstone to play once, or set a loop with the wrench
   or `/darkride set interval 20`. Choose the sound with `/darkride set sound minecraft:ambient.cave 1.0 1.0` and the
   range with `/darkride set range 24`. Use it for ambient zones and spooky one-shots.

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "darkride:block/escalator_side",
+    "down": "darkride:block/escalator_side",
+    "up": "darkride:block/moving_walkway_curve_right",
+    "north": "darkride:block/escalator_side",
+    "south": "darkride:block/escalator_side",
+    "east": "darkride:block/escalator_side",
+    "west": "darkride:block/escalator_side"
+  }
+}

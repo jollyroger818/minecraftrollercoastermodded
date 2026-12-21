@@ -3,10 +3,13 @@ package com.jollyroger.darkride.block;
 import com.jollyroger.darkride.ModItems;
 import com.jollyroger.darkride.ride.RideManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -14,25 +17,59 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * An invisible ride path block. It has no collision, and you can only see and click it while
- * holding the Ride Wrench (the same trick vanilla uses for light and barrier blocks).
+ * A ride path block. Normally invisible with no collision; you can only see and click it while holding the
+ * Ride Wrench (or a track piece). Click it with a track piece to draw that visible track on it ("skin").
  */
 public class TrackBlock extends Block implements EntityBlock {
+	public static final EnumProperty<TrackSkin> SKIN = EnumProperty.create("skin", TrackSkin.class);
+	public static final EnumProperty<TrackShape> SHAPE = EnumProperty.create("shape", TrackShape.class);
+	public static final EnumProperty<Direction> SKIN_FACING = EnumProperty.create("skin_facing", Direction.class,
+			Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
+
+	protected static final VoxelShape FLAT = Block.box(0, 0, 0, 16, 3, 16);
+	protected static final VoxelShape SLOPE_SHAPE = Block.box(0, 0, 0, 16, 8, 16);
+	/** Stations stay clickable without the wrench (a thin pad at the bottom) so riders can board. */
+	private static final VoxelShape STATION_PAD = Block.box(0, 0, 0, 16, 2, 16);
+
 	private final TrackKind kind;
 
 	public TrackBlock(TrackKind kind, Properties properties) {
 		super(properties);
 		this.kind = kind;
+		if (defaultBlockState().hasProperty(SKIN)) {
+			registerDefaultState(defaultBlockState().setValue(SKIN, TrackSkin.NONE).setValue(SHAPE, TrackShape.STRAIGHT)
+					.setValue(SKIN_FACING, Direction.NORTH));
+		}
 	}
 
 	public TrackKind kind() {
 		return kind;
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(SKIN, SHAPE, SKIN_FACING);
+	}
+
+	/** True if this block shows sloped track, so the car rides half a block higher in its middle. */
+	public static boolean isSlope(BlockState state) {
+		if (state.getBlock() instanceof DecorTrackBlock decor) {
+			return decor.shape() == TrackShape.SLOPE;
+		}
+		return state.hasProperty(SKIN) && state.getValue(SKIN) != TrackSkin.NONE && state.getValue(SHAPE) == TrackShape.SLOPE;
+	}
+
+	protected static boolean skinned(BlockState state) {
+		return state.hasProperty(SKIN) && state.getValue(SKIN) != TrackSkin.NONE;
 	}
 
 	@Override
@@ -42,18 +79,40 @@ public class TrackBlock extends Block implements EntityBlock {
 
 	@Override
 	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.INVISIBLE;
+		return skinned(state) ? RenderShape.MODEL : RenderShape.INVISIBLE;
 	}
 
-	/** Stations stay clickable without the wrench (a thin pad at the bottom) so riders can board. */
-	private static final VoxelShape STATION_PAD = Block.box(0, 0, 0, 16, 2, 16);
+	private static boolean holdingRideTool(CollisionContext context) {
+		if (context.isHoldingItem(ModItems.RIDE_WRENCH)) {
+			return true;
+		}
+		for (Block b : com.jollyroger.darkride.ModBlocks.DECOR_TRACKS) {
+			if (context.isHoldingItem(b.asItem())) {
+				return true;
+			}
+		}
+		return false;
+	}
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		if (context.isHoldingItem(ModItems.RIDE_WRENCH)) {
+		if (holdingRideTool(context)) {
 			return Shapes.block();
 		}
+		if (skinned(state)) {
+			return state.getValue(SHAPE) == TrackShape.SLOPE ? SLOPE_SHAPE : FLAT;
+		}
 		return kind == TrackKind.STATION ? STATION_PAD : Shapes.empty();
+	}
+
+	@Override
+	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return skinned(state) && state.getValue(SHAPE) != TrackShape.SLOPE ? FLAT : Shapes.empty();
+	}
+
+	@Override
+	protected boolean propagatesSkylightDown(BlockState state) {
+		return true;
 	}
 
 	@Override
@@ -63,17 +122,21 @@ public class TrackBlock extends Block implements EntityBlock {
 		if (stack.is(ModItems.RIDE_WRENCH)) {
 			return InteractionResult.PASS;
 		}
+		// Clicking with a track piece draws that track on this block (click again with the same piece to remove it).
+		if (state.hasProperty(SKIN) && stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof DecorTrackBlock decor) {
+			if (!level.isClientSide()) {
+				Direction facing = player.getDirection();
+				boolean same = state.getValue(SKIN) == decor.skin() && state.getValue(SHAPE) == decor.shape()
+						&& state.getValue(SKIN_FACING) == facing;
+				BlockState next = same ? state.setValue(SKIN, TrackSkin.NONE)
+						: state.setValue(SKIN, decor.skin()).setValue(SHAPE, decor.shape()).setValue(SKIN_FACING, facing);
+				level.setBlock(pos, next, Block.UPDATE_ALL);
+				player.sendOverlayMessage(Component.literal(same ? "Track removed from this ride block"
+						: "Track added to this ride block (click again with the same piece to remove)"));
+			}
+			return InteractionResult.SUCCESS;
+		}
 		return super.useItemOn(stack, state, level, pos, player, hand, hit);
-	}
-
-	@Override
-	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return Shapes.empty();
-	}
-
-	@Override
-	protected boolean propagatesSkylightDown(BlockState state) {
-		return true;
 	}
 
 	@Override

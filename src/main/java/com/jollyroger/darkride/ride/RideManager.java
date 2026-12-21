@@ -171,6 +171,10 @@ public final class RideManager {
 		return n;
 	}
 
+	static String debugPos() {
+		return CARS.isEmpty() ? "-" : CARS.get(0).position().toString();
+	}
+
 	public static int count() {
 		return CARS.size();
 	}
@@ -228,7 +232,7 @@ public final class RideManager {
 								p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 1, 0, 0, 0, 0);
 						continue;
 					}
-					if (!(state.getBlock() instanceof TrackBlock track)) {
+					if (!(state.getBlock() instanceof TrackBlock track) || track instanceof com.jollyroger.darkride.block.DecorTrackBlock) {
 						continue;
 					}
 					double cx = p.getX() + 0.5, cy = p.getY() + 0.5, cz = p.getZ() + 0.5;

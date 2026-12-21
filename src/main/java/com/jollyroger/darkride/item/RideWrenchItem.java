@@ -26,6 +26,7 @@ public class RideWrenchItem extends Item {
 	private static final double[] SPEEDS = {1, 2, 3, 4, 6, 8, 12, 16, 24};
 	private static final double[] WAITS = {1, 2, 3, 5, 8, 10, 15, 20};
 	private static final double[] ANGLES = {0, 45, 90, 135, 180, -135, -90, -45};
+	private static final double[] LOOP_RADII = {3, 4, 5, 6, 8, 10};
 	private static final double[] INTERVALS = {0, 2, 5, 10, 20, 30, 60};
 	private static final Direction[] DIRECTIONS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.UP, Direction.DOWN};
 
@@ -77,6 +78,7 @@ public class RideWrenchItem extends Item {
 					be.rotateDegrees = next(ANGLES, be.rotateDegrees);
 				}
 				case STATION -> be.cartModel = CartModels.next(be.cartModel);
+				case LOOP -> be.loopRadius = next(LOOP_RADII, be.loopRadius);
 				default -> {
 				}
 			}

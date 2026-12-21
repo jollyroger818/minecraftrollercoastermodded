@@ -4,6 +4,393 @@
       "apply": {
         "model": "darkride:block/track"
       }
+    },
+    {
+      "when": {
+        "skin": "steel",
+        "shape": "straight",
+        "skin_facing": "north"
+      },
+      "apply": {
+        "model": "darkride:block/steel_track_straight"
+      }
+    },
+    {
+      "when": {
+        "skin": "steel",
+        "shape": "straight",
+        "skin_facing": "east"
+      },
+      "apply": {
+        "model": "darkride:block/steel_track_straight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "skin": "steel",
+        "shape": "straight",
+        "skin_facing": "south"
+      },
+      "apply": {
+        "model": "darkride:block/steel_track_straight",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "skin": "steel",
+        "shape": "straight",
+        "skin_facing": "west"
+      },
+      "apply": {
+        "model": "darkride:block/steel_track_straight",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "skin": "steel",
+        "shape": "curve",
+        "skin_facing": "north"
+      },
+      "apply": {
+        "model": "darkride:block/steel_track_curve"
+      }
+    },
+    {
+      "when": {
+        "skin": "steel",
+        "shape": "curve",
+        "skin_facing": "east"
+      },
+      "apply": {
+        "model": "darkride:block/steel_track_curve",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "skin": "steel",
+        "shape": "curve",
+        "skin_facing": "south"
+      },
+      "apply": {
+        "model": "darkride:block/steel_track_curve",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "skin": "steel",
+        "shape": "curve",
+        "skin_facing": "west"
+      },
+      "apply": {
+        "model": "darkride:block/steel_track_curve",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "skin": "steel",
+        "shape": "slope",
+        "skin_facing": "north"
+      },
+      "apply": {
+        "model": "darkride:block/steel_track_slope"
+      }
+    },
+    {
+      "when": {
+        "skin": "steel",
+        "shape": "slope",
+        "skin_facing": "east"
+      },
+      "apply": {
+        "model": "darkride:block/steel_track_slope",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "skin": "steel",
+        "shape": "slope",
+        "skin_facing": "south"
+      },
+      "apply": {
+        "model": "darkride:block/steel_track_slope",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "skin": "steel",
+        "shape": "slope",
+        "skin_facing": "west"
+      },
+      "apply": {
+        "model": "darkride:block/steel_track_slope",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "skin": "wooden",
+        "shape": "straight",
+        "skin_facing": "north"
+      },
+      "apply": {
+        "model": "darkride:block/wooden_track_straight"
+      }
+    },
+    {
+      "when": {
+        "skin": "wooden",
+        "shape": "straight",
+        "skin_facing": "east"
+      },
+      "apply": {
+        "model": "darkride:block/wooden_track_straight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "skin": "wooden",
+        "shape": "straight",
+        "skin_facing": "south"
+      },
+      "apply": {
+        "model": "darkride:block/wooden_track_straight",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "skin": "wooden",
+        "shape": "straight",
+        "skin_facing": "west"
+      },
+      "apply": {
+        "model": "darkride:block/wooden_track_straight",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "skin": "wooden",
+        "shape": "curve",
+        "skin_facing": "north"
+      },
+      "apply": {
+        "model": "darkride:block/wooden_track_curve"
+      }
+    },
+    {
+      "when": {
+        "skin": "wooden",
+        "shape": "curve",
+        "skin_facing": "east"
+      },
+      "apply": {
+        "model": "darkride:block/wooden_track_curve",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "skin": "wooden",
+        "shape": "curve",
+        "skin_facing": "south"
+      },
+      "apply": {
+        "model": "darkride:block/wooden_track_curve",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "skin": "wooden",
+        "shape": "curve",
+        "skin_facing": "west"
+      },
+      "apply": {
+        "model": "darkride:block/wooden_track_curve",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "skin": "wooden",
+        "shape": "slope",
+        "skin_facing": "north"
+      },
+      "apply": {
+        "model": "darkride:block/wooden_track_slope"
+      }
+    },
+    {
+      "when": {
+        "skin": "wooden",
+        "shape": "slope",
+        "skin_facing": "east"
+      },
+      "apply": {
+        "model": "darkride:block/wooden_track_slope",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "skin": "wooden",
+        "shape": "slope",
+        "skin_facing": "south"
+      },
+      "apply": {
+        "model": "darkride:block/wooden_track_slope",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "skin": "wooden",
+        "shape": "slope",
+        "skin_facing": "west"
+      },
+      "apply": {
+        "model": "darkride:block/wooden_track_slope",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "skin": "darkride",
+        "shape": "straight",
+        "skin_facing": "north"
+      },
+      "apply": {
+        "model": "darkride:block/darkride_track_straight"
+      }
+    },
+    {
+      "when": {
+        "skin": "darkride",
+        "shape": "straight",
+        "skin_facing": "east"
+      },
+      "apply": {
+        "model": "darkride:block/darkride_track_straight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "skin": "darkride",
+        "shape": "straight",
+        "skin_facing": "south"
+      },
+      "apply": {
+        "model": "darkride:block/darkride_track_straight",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "skin": "darkride",
+        "shape": "straight",
+        "skin_facing": "west"
+      },
+      "apply": {
+        "model": "darkride:block/darkride_track_straight",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "skin": "darkride",
+        "shape": "curve",
+        "skin_facing": "north"
+      },
+      "apply": {
+        "model": "darkride:block/darkride_track_curve"
+      }
+    },
+    {
+      "when": {
+        "skin": "darkride",
+        "shape": "curve",
+        "skin_facing": "east"
+      },
+      "apply": {
+        "model": "darkride:block/darkride_track_curve",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "skin": "darkride",
+        "shape": "curve",
+        "skin_facing": "south"
+      },
+      "apply": {
+        "model": "darkride:block/darkride_track_curve",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "skin": "darkride",
+        "shape": "curve",
+        "skin_facing": "west"
+      },
+      "apply": {
+        "model": "darkride:block/darkride_track_curve",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "skin": "darkride",
+        "shape": "slope",
+        "skin_facing": "north"
+      },
+      "apply": {
+        "model": "darkride:block/darkride_track_slope"
+      }
+    },
+    {
+      "when": {
+        "skin": "darkride",
+        "shape": "slope",
+        "skin_facing": "east"
+      },
+      "apply": {
+        "model": "darkride:block/darkride_track_slope",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "skin": "darkride",
+        "shape": "slope",
+        "skin_facing": "south"
+      },
+      "apply": {
+        "model": "darkride:block/darkride_track_slope",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "skin": "darkride",
+        "shape": "slope",
+        "skin_facing": "west"
+      },
+      "apply": {
+        "model": "darkride:block/darkride_track_slope",
+        "y": 270
+      }
     }
   ]
 }

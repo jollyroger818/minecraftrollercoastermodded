@@ -216,6 +216,17 @@ public final class RideCommands {
 					require(kind == TrackKind.STATION);
 					be.cameraFollow = BooleanArgument.getBool(ctx, "follow");
 				}))));
+		var loopRadius = Commands.argument("radius", DoubleArgument.doubleArg(1.5, 32));
+		loopRadius.executes(ctx -> track(ctx, pos, (be, kind) -> {
+			require(kind == TrackKind.LOOP);
+			be.loopRadius = DoubleArgument.getDouble(ctx, "radius");
+		}));
+		loopRadius.then(Commands.argument("shift", IntegerArgument.integer(-5, 5)).executes(ctx -> track(ctx, pos, (be, kind) -> {
+			require(kind == TrackKind.LOOP);
+			be.loopRadius = DoubleArgument.getDouble(ctx, "radius");
+			be.loopShift = IntegerArgument.getInteger(ctx, "shift");
+		})));
+		node.then(Commands.literal("loop").then(loopRadius));
 		node.then(Commands.literal("despawn")
 				.then(Commands.literal("never").executes(ctx -> track(ctx, pos, (be, kind) -> {
 					require(kind == TrackKind.STATION);

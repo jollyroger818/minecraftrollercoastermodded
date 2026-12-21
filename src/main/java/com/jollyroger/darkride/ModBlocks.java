@@ -4,11 +4,14 @@ import com.jollyroger.darkride.block.DecorTrackBlock;
 import com.jollyroger.darkride.block.EscalatorBlock;
 import com.jollyroger.darkride.block.FacingTrackBlock;
 import com.jollyroger.darkride.block.MovingWalkwayBlock;
+import com.jollyroger.darkride.block.MovingWalkwayCurveBlock;
 import com.jollyroger.darkride.block.RideActivatorBlock;
 import com.jollyroger.darkride.block.RideGateBlock;
 import com.jollyroger.darkride.block.SpeakerBlock;
 import com.jollyroger.darkride.block.TrackBlock;
 import com.jollyroger.darkride.block.TrackKind;
+import com.jollyroger.darkride.block.TrackShape;
+import com.jollyroger.darkride.block.TrackSkin;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -52,20 +55,27 @@ public final class ModBlocks {
 
 	public static final Block MOVING_WALKWAY = register("moving_walkway", p -> new MovingWalkwayBlock(0.05, p),
 			BlockBehaviour.Properties.of().strength(1.5f).sound(BlockSoundSets.METAL));
-	public static final Block ESCALATOR = register("escalator", p -> new EscalatorBlock(0.06, p),
+	public static final Block MOVING_WALKWAY_CURVE_RIGHT = register("moving_walkway_curve_right", p -> new MovingWalkwayCurveBlock(0.05, true, p),
+			BlockBehaviour.Properties.of().strength(1.5f).sound(BlockSoundSets.METAL));
+	public static final Block MOVING_WALKWAY_CURVE_LEFT = register("moving_walkway_curve_left", p -> new MovingWalkwayCurveBlock(0.05, false, p),
+			BlockBehaviour.Properties.of().strength(1.5f).sound(BlockSoundSets.METAL));
+	public static final Block ESCALATOR = register("escalator", p -> new EscalatorBlock(0.06, false, p),
+			BlockBehaviour.Properties.of().strength(1.5f).sound(BlockSoundSets.METAL).noOcclusion());
+	public static final Block ESCALATOR_DOWN = register("escalator_down", p -> new EscalatorBlock(0.06, true, p),
 			BlockBehaviour.Properties.of().strength(1.5f).sound(BlockSoundSets.METAL).noOcclusion());
 
 	/** Decorative track: three styles, each with a straight, curve and slope piece. */
 	public static final List<String> DECOR_STYLES = List.of("steel", "wooden", "darkride");
 	public static final List<String> DECOR_SHAPES = List.of("straight", "curve", "slope");
+	public static final List<Block> DECOR_TRACKS = new ArrayList<>();
 
 	static {
 		for (String style : DECOR_STYLES) {
 			for (String shape : DECOR_SHAPES) {
-				boolean slope = shape.equals("slope");
-				register(style + "_track_" + shape, p -> new DecorTrackBlock(slope, p),
+				DECOR_TRACKS.add(register(style + "_track_" + shape,
+						p -> new DecorTrackBlock(TrackSkin.byName(style), TrackShape.byName(shape), p),
 						BlockBehaviour.Properties.of().strength(1.0f).noOcclusion()
-								.sound(style.equals("wooden") ? BlockSoundSets.WOOD : BlockSoundSets.METAL));
+								.sound(style.equals("wooden") ? BlockSoundSets.WOOD : BlockSoundSets.METAL)));
 			}
 		}
 	}

@@ -7,12 +7,12 @@
     {
       "from": [
         0,
-        14,
-        -6.627416997969522
+        7,
+        0
       ],
       "to": [
         16,
-        15,
+        8,
         16
       ],
       "faces": {
@@ -71,26 +71,27 @@
           "texture": "#0"
         }
       },
+      "name": "floor",
       "rotation": {
         "angle": 45,
         "axis": "x",
         "origin": [
           8,
-          16,
-          16
-        ]
-      },
-      "name": "floor"
+          8,
+          8
+        ],
+        "rescale": true
+      }
     },
     {
       "from": [
         5,
-        15,
-        -6.627416997969522
+        8,
+        0
       ],
       "to": [
         7,
-        16,
+        9,
         16
       ],
       "faces": {
@@ -149,26 +150,27 @@
           "texture": "#0"
         }
       },
+      "name": "rail",
       "rotation": {
         "angle": 45,
         "axis": "x",
         "origin": [
           8,
-          16,
-          16
-        ]
-      },
-      "name": "rail"
+          8,
+          8
+        ],
+        "rescale": true
+      }
     },
     {
       "from": [
         9,
-        15,
-        -6.627416997969522
+        8,
+        0
       ],
       "to": [
         11,
-        16,
+        9,
         16
       ],
       "faces": {
@@ -227,16 +229,17 @@
           "texture": "#0"
         }
       },
+      "name": "rail",
       "rotation": {
         "angle": 45,
         "axis": "x",
         "origin": [
           8,
-          16,
-          16
-        ]
-      },
-      "name": "rail"
+          8,
+          8
+        ],
+        "rescale": true
+      }
     }
   ],
   "display": {

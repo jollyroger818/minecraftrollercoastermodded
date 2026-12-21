@@ -16,7 +16,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A stair-shaped block that carries players along the way it faces. Facing uphill (the high step
- * toward where you looked when placing) makes an up escalator. Place a row of them like stairs.
+ * toward where you looked when placing). The up escalator carries you up the steps, the down escalator down them.
+ * Place a row of them like stairs.
  * Sneak to stand still.
  */
 public class EscalatorBlock extends HorizontalBlock {
@@ -31,10 +32,13 @@ public class EscalatorBlock extends HorizontalBlock {
 	}
 
 	private final double push;
+	private final boolean down;
 
-	public EscalatorBlock(double push, Properties properties) {
+	/** down = carries you toward the low step instead of up the stairs. */
+	public EscalatorBlock(double push, boolean down, Properties properties) {
 		super(properties);
-		this.push = push;
+		this.push = down ? -push : push;
+		this.down = down;
 	}
 
 	@Override

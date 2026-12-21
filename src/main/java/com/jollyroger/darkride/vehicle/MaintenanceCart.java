@@ -46,7 +46,13 @@ public final class MaintenanceCart {
 	public static final String MODEL_TAG = "darkride_maint_model";
 	public static final String HITBOX_TAG = "darkride_maint_hitbox";
 	private static final String MODEL_ID = "darkride:maintenance_cart";
-	private static final double SEAT = 0.55;
+	/** Model size: 1.6x, so the cart is about 1.6 blocks wide and 3.4 long, with the roof 2.3 blocks up. */
+	private static final float SCALE = 1.6f;
+	/** Seat height above the ground (where the driver sits). */
+	private static final double SEAT = 0.85;
+	private static final String SIZE_TAG = "darkride_maint_v2";
+	private static final String TRANSFORM = "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],"
+			+ "translation:[0f," + (float) -SEAT + "f,0f],scale:[" + SCALE + "f," + SCALE + "f," + SCALE + "f]}";
 	private static final double MAX_SPEED = 0.42;
 	private static final double MAX_REVERSE = 0.15;
 
@@ -115,17 +121,32 @@ public final class MaintenanceCart {
 		});
 	}
 
+	/** Carts placed before 0.8.1 were smaller: grow them to the new size. */
+	private static void resize(Entity base) {
+		base.addTag(SIZE_TAG);
+		base.setPos(base.getX(), base.getY() - 0.55 + SEAT, base.getZ());
+		for (Entity e : base.getPassengers()) {
+			if (e.entityTags().contains(MODEL_TAG)) {
+				Cmd.run((ServerLevel) base.level(), null, e.position(), "data merge entity " + e.getStringUUID() + " {" + TRANSFORM + "}");
+			} else if (e.entityTags().contains(HITBOX_TAG)) {
+				Cmd.run((ServerLevel) base.level(), null, e.position(), "data merge entity " + e.getStringUUID() + " {width:2.4f,height:1.6f}");
+			}
+		}
+	}
+
 	/** Puts a new cart in the world (from the item). */
 	public static void spawn(ServerLevel level, Vec3 ground, float yaw, ItemContainerContents cargo) {
 		UUID id = UUID.randomUUID();
 		Vec3 p = ground.add(0, SEAT, 0);
-		Cmd.run(level, null, p, "summon minecraft:armor_stand " + p.x + " " + p.y + " " + p.z
-				+ " {UUID:" + uuidNbt(id) + ",Marker:1b,Invisible:1b,NoGravity:1b,Invulnerable:1b,Silent:1b,Rotation:[" + yaw + "f,0f],"
-				+ "Tags:[\"" + BASE_TAG + "\"],Passengers:["
+		// The base is an empty item display: it sends its position every tick and glides between updates, so
+		// driving looks smooth.
+		Cmd.run(level, null, p, "summon minecraft:item_display " + p.x + " " + p.y + " " + p.z
+				+ " {UUID:" + uuidNbt(id) + ",teleport_duration:1,Rotation:[" + yaw + "f,0f],"
+				+ "Tags:[\"" + BASE_TAG + "\",\"" + SIZE_TAG + "\"],Passengers:["
 				+ "{id:\"minecraft:item_display\",Tags:[\"" + MODEL_TAG + "\"],item_display:\"none\",teleport_duration:1,Rotation:[" + yaw + "f,0f],"
 				+ "item:{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":\"" + MODEL_ID + "\"}},"
-				+ "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,-0.5f,0f],scale:[1f,1f,1f]}},"
-				+ "{id:\"minecraft:interaction\",Tags:[\"" + HITBOX_TAG + "\"],width:1.6f,height:1.3f,response:1b}"
+				+ TRANSFORM + "},"
+				+ "{id:\"minecraft:interaction\",Tags:[\"" + HITBOX_TAG + "\"],width:2.4f,height:1.6f,response:1b}"
 				+ "]}");
 		Entity base = level.getEntity(id);
 		if (base == null) {
@@ -235,6 +256,9 @@ public final class MaintenanceCart {
 	}
 
 	private static void drive(Entity base) {
+		if (!base.entityTags().contains(SIZE_TAG)) {
+			resize(base);
+		}
 		ServerLevel level = (ServerLevel) base.level();
 		UUID id = base.getUUID();
 		double speed = SPEED.getOrDefault(id, 0.0);
@@ -311,7 +335,7 @@ public final class MaintenanceCart {
 	}
 
 	private static boolean free(ServerLevel level, double x, double groundY, double z) {
-		AABB box = new AABB(x - 0.55, groundY + 0.01, z - 0.55, x + 0.55, groundY + 1.2, z + 0.55);
+		AABB box = new AABB(x - 0.8, groundY + 0.01, z - 0.8, x + 0.8, groundY + 1.2, z + 0.8);
 		return level.noCollision(box);
 	}
 }

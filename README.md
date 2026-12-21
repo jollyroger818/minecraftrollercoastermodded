@@ -7,7 +7,7 @@ It works alongside Axiom, so you can copy and paste whole track sections.
 ## Install
 
 1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
-   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.8.0.jar`.
+   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.8.1.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
 3. Launch the Fabric 26.4.1 profile. Everything is in the **Dreamineer Department** creative tab.
    The first item there is the **Dreamineer Chest**: place it and open it to get one of every item in the mod
@@ -144,7 +144,8 @@ Other commands: `/dreamineer reset [x y z]`, `/dreamineer info` (settings of the
 ## Dreamineer Team maintenance cart
 
 Place the **Dreamineer Team Maintenance Cart** item on the ground to park a little utility cart with
-"DREAMINEER TEAM" lettering on the cargo bed.
+"DREAMINEER TEAM" lettering on the cargo bed. It's player-sized: about 1.6 blocks wide, 3.4 blocks long and
+2.3 blocks tall to the roof.
 
 - Right-click it to get in. **W/S** drive and reverse, **A/D** steer, **Jump** honks, **Sneak** gets out.
   It climbs one-block steps and a second player can ride along.

@@ -1,0 +1,148 @@
+package com.jollyroger.darkride.ride;
+
+import com.jollyroger.darkride.ModItems;
+import com.jollyroger.darkride.block.FacingTrackBlock;
+import com.jollyroger.darkride.block.TrackBlock;
+import com.jollyroger.darkride.block.TrackBlockEntity;
+import com.jollyroger.darkride.block.TrackKind;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Keeps track of every running ride car and moves them each server tick. */
+public final class RideManager {
+	private static final List<RideCar> CARS = new ArrayList<>();
+	/** Tags of cars that exist right now; car entities without one are leftovers from a restart. */
+	static final java.util.Set<String> LIVE_TAGS = new java.util.HashSet<>();
+	private static final int MARKER_RADIUS = 12;
+	private static int tickCount;
+
+	private RideManager() {
+	}
+
+	public static void initialize() {
+		ServerTickEvents.END_SERVER_TICK.register(RideManager::tick);
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> stopAll());
+		// Cars don't survive a restart; clean up any leftover car entities when they load.
+		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+			if (entity.entityTags().contains(RideCar.CAR_TAG) || entity.entityTags().contains(RideCar.MODEL_TAG)) {
+				boolean live = false;
+				for (String tag : entity.entityTags()) {
+					if (LIVE_TAGS.contains(tag)) {
+						live = true;
+						break;
+					}
+				}
+				if (!live) {
+					entity.discard();
+				}
+			}
+		});
+	}
+
+	/** A player clicked a station: join a car that's boarding there, or start a new one. */
+	public static void board(Level level, BlockPos station, Player player) {
+		if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
+			return;
+		}
+		if (carOf(serverPlayer) != null) {
+			return;
+		}
+		for (RideCar car : CARS) {
+			if (car.level == serverLevel && car.isBoardingAt(station) && car.addRider(serverPlayer)) {
+				return;
+			}
+		}
+		if (!(level.getBlockEntity(station) instanceof TrackBlockEntity settings)) {
+			return;
+		}
+		BlockState state = level.getBlockState(station);
+		Direction leave = state.hasProperty(FacingTrackBlock.FACING) ? state.getValue(FacingTrackBlock.FACING) : Direction.NORTH;
+		RideCar car = new RideCar(serverLevel, station, settings, leave);
+		if (car.finished()) {
+			return;
+		}
+		CARS.add(car);
+		car.addRider(serverPlayer);
+		serverPlayer.sendOverlayMessage(Component.literal("Keep your hands and feet inside the vehicle!"));
+	}
+
+	public static RideCar carOf(ServerPlayer player) {
+		for (RideCar car : CARS) {
+			if (!car.finished() && car.hasRider(player)) {
+				return car;
+			}
+		}
+		return null;
+	}
+
+	public static int stopAll() {
+		int n = CARS.size();
+		for (RideCar car : CARS) {
+			car.end();
+		}
+		CARS.clear();
+		return n;
+	}
+
+	public static int count() {
+		return CARS.size();
+	}
+
+	private static void tick(MinecraftServer server) {
+		for (RideCar car : List.copyOf(CARS)) {
+			car.tick();
+		}
+		CARS.removeIf(RideCar::finished);
+
+		if (++tickCount % 20 == 0) {
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+				if (player.getMainHandItem().is(ModItems.RIDE_WRENCH) || player.getOffhandItem().is(ModItems.RIDE_WRENCH)) {
+					showMarkers(player);
+				}
+			}
+		}
+	}
+
+	/** While holding the wrench, show the invisible ride blocks as floating icons (like barrier blocks). */
+	private static void showMarkers(ServerPlayer player) {
+		ServerLevel level = player.level();
+		BlockPos center = player.blockPosition();
+		BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+		for (int x = -MARKER_RADIUS; x <= MARKER_RADIUS; x++) {
+			for (int y = -MARKER_RADIUS; y <= MARKER_RADIUS; y++) {
+				for (int z = -MARKER_RADIUS; z <= MARKER_RADIUS; z++) {
+					p.set(center.getX() + x, center.getY() + y, center.getZ() + z);
+					BlockState state = level.getBlockState(p);
+					if (!(state.getBlock() instanceof TrackBlock track)) {
+						continue;
+					}
+					double cx = p.getX() + 0.5, cy = p.getY() + 0.5, cz = p.getZ() + 0.5;
+					level.sendParticles(player, new BlockParticleOption(ParticleTypes.BLOCK_MARKER, state), true, false,
+							cx, cy, cz, 1, 0, 0, 0, 0);
+					if (track.kind() == TrackKind.DIRECTION || track.kind() == TrackKind.STATION) {
+						Direction d = state.getValue(FacingTrackBlock.FACING);
+						for (int i = 1; i <= 3; i++) {
+							double f = 0.2 * i;
+							level.sendParticles(player, ParticleTypes.END_ROD, true, false,
+									cx + d.getStepX() * f, cy + d.getStepY() * f, cz + d.getStepZ() * f, 1, 0, 0, 0, 0);
+						}
+					}
+				}
+			}
+		}
+	}
+}

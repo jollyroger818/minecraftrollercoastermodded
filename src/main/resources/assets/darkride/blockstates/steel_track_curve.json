@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "darkride:block/steel_track_curve"
+    },
+    "facing=east": {
+      "model": "darkride:block/steel_track_curve",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "darkride:block/steel_track_curve",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "darkride:block/steel_track_curve",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "particle": "darkride:block/escalator_side",
+    "bottom": "darkride:block/escalator_side",
+    "top": "darkride:block/escalator_steps",
+    "side": "darkride:block/escalator_side"
+  }
+}

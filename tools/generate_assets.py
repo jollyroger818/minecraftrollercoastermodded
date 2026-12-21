@@ -1,0 +1,566 @@
+#!/usr/bin/env python3
+"""Generates the mod's textures, models, blockstates, item definitions and Blockbench files.
+
+Run from the repository root:  python3 tools/generate_assets.py
+Hand-edited files (for example a cart you repainted in Blockbench and exported) can simply
+replace the generated ones; just don't re-run this script afterwards, or delete the matching
+entry from CARTS below first.
+"""
+import base64
+import io
+import json
+import math
+import os
+import uuid
+
+from PIL import Image, ImageDraw
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+RES = os.path.join(ROOT, "src/main/resources")
+A = os.path.join(RES, "assets/darkride")
+NS = "darkride"
+
+
+def write_json(path, data):
+    full = os.path.join(A, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+
+
+def save_png(img, path):
+    full = os.path.join(A, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    img.save(full)
+
+
+# --------------------------------------------------------------------------- textures
+
+def icon_base(fill, border):
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 15, 15], fill=fill, outline=border)
+    d.rectangle([1, 1, 14, 14], outline=tuple(min(255, c + 40) for c in border[:3]) + (255,))
+    return img, d
+
+
+def track_icons():
+    icons = {}
+    W = (240, 240, 240, 255)
+
+    img, d = icon_base((50, 50, 58, 255), (120, 120, 130, 255))
+    d.line([5, 2, 5, 13], fill=(180, 180, 190, 255))
+    d.line([10, 2, 10, 13], fill=(180, 180, 190, 255))
+    for y in (4, 8, 12):
+        d.line([3, y, 12, y], fill=(120, 90, 60, 255))
+    icons["track"] = img
+
+    img, d = icon_base((25, 55, 120, 255), (70, 130, 230, 255))
+    d.polygon([(7.5, 2), (13, 8), (10, 8), (10, 13), (5, 13), (5, 8), (2, 8)], fill=W)
+    icons["direction_track"] = img
+
+    img, d = icon_base((110, 90, 10, 255), (240, 200, 40, 255))
+    for x0 in (3, 8):
+        d.polygon([(x0, 3), (x0 + 4, 7.5), (x0, 12), (x0 + 1, 12), (x0 + 5, 7.5), (x0 + 1, 3)], fill=W)
+    icons["speed_track"] = img
+
+    img, d = icon_base((70, 30, 110, 255), (180, 100, 240, 255))
+    d.arc([3, 3, 12, 12], 40, 330, fill=W, width=2)
+    d.polygon([(11, 1), (14, 5), (9, 6)], fill=W)
+    icons["rotation_track"] = img
+
+    img, d = icon_base((110, 20, 20, 255), (240, 60, 60, 255))
+    d.regular_polygon((7.5, 7.5, 6), 8, rotation=22.5, fill=(220, 40, 40, 255), outline=W)
+    d.rectangle([4, 7, 11, 8], fill=W)
+    icons["stop_track"] = img
+
+    img, d = icon_base((20, 90, 40, 255), (70, 220, 110, 255))
+    d.rectangle([3, 10, 12, 12], fill=W)
+    d.rectangle([4, 4, 5, 10], fill=W)
+    d.rectangle([10, 4, 11, 10], fill=W)
+    d.rectangle([4, 3, 11, 4], fill=W)
+    icons["station_track"] = img
+
+    img, d = icon_base((120, 60, 10, 255), (250, 150, 40, 255))
+    d.polygon([(9, 2), (4, 9), (7, 9), (6, 14), (12, 6), (9, 6)], fill=(255, 230, 90, 255))
+    icons["trigger_track"] = img
+
+    img, d = icon_base((60, 60, 60, 255), (200, 120, 40, 255))
+    for y in (2, 6, 10):
+        d.rectangle([6, y, 9, y + 3], outline=(200, 200, 200, 255))
+    d.polygon([(7.5, 0.5), (12, 4), (3, 4)], fill=(250, 170, 60, 255))
+    icons["lift_track"] = img
+
+    img, d = icon_base((10, 80, 90, 255), (60, 210, 230, 255))
+    d.polygon([(7.5, 13), (2, 7), (5, 7), (5, 2), (10, 2), (10, 7), (13, 7)], fill=W)
+    icons["gravity_track"] = img
+    return icons
+
+
+def noise_fill(img, box, base, amount, seed):
+    import random
+    rnd = random.Random(seed)
+    px = img.load()
+    for x in range(box[0], box[2] + 1):
+        for y in range(box[1], box[3] + 1):
+            k = rnd.randint(-amount, amount)
+            px[x, y] = tuple(max(0, min(255, c + k)) for c in base[:3]) + (255,)
+
+
+def plain(color, noise=6, seed=1):
+    img = Image.new("RGBA", (16, 16))
+    noise_fill(img, (0, 0, 15, 15), color, noise, seed)
+    return img
+
+
+def speaker_textures():
+    side = plain((70, 45, 30), 8, 2)
+    d = ImageDraw.Draw(side)
+    d.rectangle([0, 0, 15, 15], outline=(45, 28, 18, 255))
+    front = side.copy()
+    d = ImageDraw.Draw(front)
+    d.ellipse([2, 2, 13, 13], fill=(25, 25, 25, 255), outline=(150, 150, 150, 255))
+    d.ellipse([5, 5, 10, 10], fill=(60, 60, 60, 255))
+    d.ellipse([7, 7, 8, 8], fill=(130, 130, 130, 255))
+    return side, front
+
+
+def belt_texture(frames=16):
+    """Animated belt that scrolls toward the top of the texture (north in the model)."""
+    img = Image.new("RGBA", (16, 16 * frames))
+    for f in range(frames):
+        for y in range(16):
+            for x in range(16):
+                yy = (y + f) % 16
+                edge = x < 2 or x > 13
+                if edge:
+                    c = (150, 150, 155)
+                elif yy % 4 == 0:
+                    c = (35, 35, 38)
+                else:
+                    c = (60, 60, 64)
+                img.putpixel((x, y + 16 * f), c + (255,))
+    return img
+
+
+def escalator_textures():
+    top = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            c = (170, 170, 175) if x % 2 == 0 else (110, 110, 115)
+            if y in (0, 15):
+                c = (230, 200, 40)
+            top.putpixel((x, y), c + (255,))
+    side = plain((120, 122, 128), 5, 3)
+    d = ImageDraw.Draw(side)
+    d.rectangle([0, 0, 15, 15], outline=(80, 80, 85, 255))
+    return top, side
+
+
+def decor_textures():
+    tex = {}
+    steel = Image.new("RGBA", (16, 16))
+    noise_fill(steel, (0, 0, 15, 7), (150, 155, 165), 6, 4)      # rail (top half)
+    noise_fill(steel, (0, 8, 15, 15), (70, 72, 78), 5, 5)        # ties (bottom half)
+    tex["steel"] = steel
+    wood = Image.new("RGBA", (16, 16))
+    noise_fill(wood, (0, 0, 15, 7), (120, 120, 125), 6, 6)
+    noise_fill(wood, (0, 8, 15, 15), (125, 85, 50), 10, 7)
+    tex["wooden"] = wood
+    dark = Image.new("RGBA", (16, 16))
+    noise_fill(dark, (0, 0, 15, 7), (40, 40, 44), 4, 8)
+    noise_fill(dark, (0, 8, 15, 15), (15, 15, 17), 3, 9)
+    tex["darkride"] = dark
+    return tex
+
+
+def wrench_texture():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i in range(10):
+        d.rectangle([3 + i, 12 - i, 4 + i, 13 - i], fill=(190, 190, 200, 255))
+    d.rectangle([2, 11, 4, 14], fill=(200, 50, 50, 255))
+    d.rectangle([1, 12, 5, 13], fill=(200, 50, 50, 255))
+    d.polygon([(10, 1), (15, 1), (15, 6), (13, 6), (13, 3), (10, 3)], fill=(220, 220, 230, 255))
+    d.rectangle([11, 4, 12, 5], fill=(0, 0, 0, 0))
+    return img
+
+
+# --------------------------------------------------------------------------- carts (palette texture)
+
+# 16 colours, laid out 4x4 in a 16x16 texture; each face uses one 4x4 cell.
+PALETTES = {
+    "shell_pod": ["#2a1838", "#4b2a6b", "#6e3fa0", "#9a6ad0", "#8a1c2c", "#b8293f", "#d4af37", "#f0d878",
+                  "#1a1a1a", "#3a3a3a", "#5a5a5a", "#8a8a8a", "#20304a", "#30507a", "#e0e0e0", "#ffffff"],
+    "mine_train": ["#4a2f1a", "#6b4426", "#8b5a2b", "#a87444", "#3a3a3a", "#5c5c5c", "#7e7e7e", "#b0b0b0",
+                   "#1a1a1a", "#7a1f1f", "#a63333", "#d4af37", "#f5d76e", "#2b4a2b", "#e0e0e0", "#ffffff"],
+    "coaster_car": ["#0f2a5a", "#1c4ea0", "#2f74d0", "#6aa6f0", "#b01e1e", "#e03a3a", "#f2c12e", "#ffe27a",
+                    "#151515", "#333333", "#555555", "#8a8a8a", "#c0c0c0", "#e6e6e6", "#202020", "#ffffff"],
+}
+
+
+def hexc(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+
+
+def palette_texture(colors):
+    img = Image.new("RGBA", (16, 16))
+    for i, c in enumerate(colors):
+        cx, cy = i % 4, i // 4
+        for x in range(4):
+            for y in range(4):
+                shade = 0 if (x + y) % 3 else 6
+                r, g, b, a = hexc(c)
+                img.putpixel((cx * 4 + x, cy * 4 + y), (max(0, r - shade), max(0, g - shade), max(0, b - shade), a))
+    return img
+
+
+def cell_uv(i):
+    cx, cy = i % 4, i // 4
+    return [cx * 4 + 0.5, cy * 4 + 0.5, cx * 4 + 3.5, cy * 4 + 3.5]
+
+
+# Each part: (name, group, from, to, colour index, optional rotation dict)
+# Models face NORTH (front at low z). Model y=8 is the bottom of the path block; the rider sits at about y=16.
+CARTS = {
+    "shell_pod": [
+        ("base", "chassis", [0, 8, 0], [16, 11, 16], 8),
+        ("bumper", "chassis", [-0.5, 8.5, -0.5], [16.5, 10, 16.5], 9),
+        ("seat", "seat", [1.5, 11, 6], [14.5, 15, 14], 4),
+        ("seat_back", "seat", [1.5, 15, 13], [14.5, 22, 15], 5),
+        ("side_left", "shell", [0, 11, 1], [1.5, 21, 16], 1),
+        ("side_right", "shell", [14.5, 11, 1], [16, 21, 16], 1),
+        ("front", "shell", [0, 11, -0.5], [16, 18, 2], 2),
+        ("back", "shell", [0, 11, 15], [16, 27, 17.5], 1),
+        ("hood", "shell", [0.5, 27, 8], [15.5, 30, 17.5], 2),
+        ("hood_trim", "shell", [0, 26, 7.5], [16, 27, 17.5], 6),
+        ("hood_left", "shell", [0, 21, 12], [1.5, 27, 16], 1),
+        ("hood_right", "shell", [14.5, 21, 12], [16, 27, 16], 1),
+        ("lap_bar", "lap_bar", [2, 17, 3.5], [14, 18, 4.5], 6),
+        ("lap_bar_left", "lap_bar", [2, 15, 3.5], [3, 17, 4.5], 6),
+        ("lap_bar_right", "lap_bar", [13, 15, 3.5], [14, 17, 4.5], 6),
+        ("trim_left", "shell", [-0.25, 20.5, 1], [1.75, 21.5, 16], 6),
+        ("trim_right", "shell", [14.25, 20.5, 1], [16.25, 21.5, 16], 6),
+    ],
+    "mine_train": [
+        ("floor", "chassis", [1, 10, -2], [15, 11, 18], 1),
+        ("wheel_fl", "wheels", [0, 7, 0], [2, 11, 4], 8),
+        ("wheel_fr", "wheels", [14, 7, 0], [16, 11, 4], 8),
+        ("wheel_bl", "wheels", [0, 7, 12], [2, 11, 16], 8),
+        ("wheel_br", "wheels", [14, 7, 12], [16, 11, 16], 8),
+        ("axle_front", "wheels", [1, 8, 1.5], [15, 9, 2.5], 4),
+        ("axle_back", "wheels", [1, 8, 13.5], [15, 9, 14.5], 4),
+        ("wall_left", "body", [1, 11, -2], [2.5, 19, 18], 2),
+        ("wall_right", "body", [13.5, 11, -2], [15, 19, 18], 2),
+        ("wall_front", "body", [1, 11, -2], [15, 19, -0.5], 3),
+        ("wall_back", "body", [1, 11, 16.5], [15, 21, 18], 2),
+        ("band_left", "body", [0.75, 14, -2.25], [2.75, 15, 18.25], 5),
+        ("band_right", "body", [13.25, 14, -2.25], [15.25, 15, 18.25], 5),
+        ("bench", "seat", [2.5, 11, 8], [13.5, 15, 15], 0),
+        ("bench_back", "seat", [2.5, 15, 14.5], [13.5, 20, 16.5], 1),
+        ("lantern", "details", [7, 19, -3], [9, 22, -1], 11),
+        ("lantern_glow", "details", [7.5, 19.5, -3.25], [8.5, 21.5, -2.75], 12),
+        ("coupler", "details", [7, 9, 18], [9, 10, 20], 4),
+    ],
+    "coaster_car": [
+        ("chassis", "chassis", [1, 8, -4], [15, 11, 20], 9),
+        ("wheel_left", "wheels", [0, 7, 0], [1.5, 10, 4], 8),
+        ("wheel_right", "wheels", [14.5, 7, 0], [16, 10, 4], 8),
+        ("wheel_left_back", "wheels", [0, 7, 12], [1.5, 10, 16], 8),
+        ("wheel_right_back", "wheels", [14.5, 7, 12], [16, 10, 16], 8),
+        ("nose", "body", [2, 9, -8], [14, 14, -4], 1),
+        ("nose_tip", "body", [3, 9.5, -10], [13, 12.5, -8], 4),
+        ("side_left", "body", [1, 11, -4], [2.5, 17, 20], 1),
+        ("side_right", "body", [13.5, 11, -4], [15, 17, 20], 1),
+        ("dash", "body", [2.5, 11, -4], [13.5, 17, -2], 2),
+        ("stripe_left", "body", [0.75, 13, -4], [2.75, 14, 20], 6),
+        ("stripe_right", "body", [13.25, 13, -4], [15.25, 14, 20], 6),
+        ("seat_front", "seats", [2.5, 11, 0], [13.5, 14.5, 7], 4),
+        ("seat_back_front", "seats", [2.5, 14.5, 6], [13.5, 21, 8], 5),
+        ("seat_rear", "seats", [2.5, 11, 10], [13.5, 14.5, 17], 4),
+        ("seat_back_rear", "seats", [2.5, 14.5, 16], [13.5, 21, 18], 5),
+        ("lap_bar_front", "lap_bars", [3, 16.5, 0], [13, 17.5, 1], 12),
+        ("lap_bar_rear", "lap_bars", [3, 16.5, 10], [13, 17.5, 11], 12),
+        ("tail", "body", [2, 9, 20], [14, 15, 22], 2),
+    ],
+}
+
+GUI_DISPLAY = {
+    "gui": {"rotation": [30, 225, 0], "translation": [0, -2, 0], "scale": [0.45, 0.45, 0.45]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.25, 0.25, 0.25]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0, -4, 0], "scale": [0.5, 0.5, 0.5]},
+    "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.3, 0.3, 0.3]},
+    "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 0, 0], "scale": [0.3, 0.3, 0.3]},
+    "head": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.6, 0.6, 0.6]},
+}
+
+
+def faces_for(color, uv_fn=cell_uv):
+    return {f: {"uv": uv_fn(color), "texture": "#0"} for f in ("north", "east", "south", "west", "up", "down")}
+
+
+def cart_model(name):
+    elements = []
+    for part in CARTS[name]:
+        pname, group, frm, to, color = part[:5]
+        e = {"name": pname, "from": frm, "to": to, "faces": faces_for(color)}
+        elements.append(e)
+    return {
+        "credit": "Darkride Coasters - edit in Blockbench (open the .bbmodel in /blockbench)",
+        "textures": {"0": f"{NS}:item/cart/{name}", "particle": f"{NS}:item/cart/{name}"},
+        "elements": elements,
+        "display": GUI_DISPLAY,
+    }
+
+
+def bbmodel(name, img, scale=4):
+    """A Blockbench 'Java Block/Item' project of the cart, with the texture embedded."""
+    big = img.resize((16 * scale, 16 * scale), Image.NEAREST)
+    buf = io.BytesIO()
+    big.save(buf, "PNG")
+    data_url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    res = 16 * scale
+    elements, groups = [], {}
+    for part in CARTS[name]:
+        pname, group, frm, to, color = part[:5]
+        uid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{name}/{pname}"))
+        uv = [v * scale for v in cell_uv(color)]
+        elements.append({
+            "name": pname, "box_uv": False, "rescale": False, "locked": False, "render_order": "default",
+            "allow_mirror_modeling": True, "from": frm, "to": to, "autouv": 0, "color": color % 8,
+            "origin": [8, 8, 8],
+            "faces": {f: {"uv": uv, "texture": 0} for f in ("north", "east", "south", "west", "up", "down")},
+            "type": "cube", "uuid": uid,
+        })
+        groups.setdefault(group, []).append(uid)
+    outliner = []
+    for g, children in groups.items():
+        outliner.append({"name": g, "origin": [8, 8, 8], "color": 0,
+                         "uuid": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{name}/group/{g}")),
+                         "export": True, "isOpen": True, "locked": False, "visibility": True,
+                         "autouv": 0, "children": children})
+    return {
+        "meta": {"format_version": "4.10", "model_format": "java_block", "box_uv": False},
+        "name": name, "parent": "", "ambientocclusion": True, "front_gui_light": False,
+        "visible_box": [1, 1, 0], "variable_placeholders": "", "variable_placeholder_buttons": [],
+        "unhandled_root_fields": {},
+        "resolution": {"width": res, "height": res},
+        "elements": elements, "outliner": outliner,
+        "textures": [{
+            "path": "", "name": f"{name}.png", "folder": "item/cart", "namespace": NS, "id": "0",
+            "width": res, "height": res, "uv_width": res, "uv_height": res,
+            "particle": True, "use_as_default": False, "layers_enabled": False, "sync_to_project": "",
+            "render_mode": "default", "render_sides": "auto", "frame_time": 1, "frame_order_type": "loop",
+            "frame_order": "", "frame_interpolate": False, "visible": True, "internal": True, "saved": False,
+            "uuid": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{name}/texture")),
+            "relative_path": f"../src/main/resources/assets/{NS}/textures/item/cart/{name}.png",
+            "source": data_url,
+        }],
+        "display": GUI_DISPLAY,
+    }
+
+
+# --------------------------------------------------------------------------- decorative track models
+
+def rail_layout(style):
+    """Returns (rails x-ranges, tie x-range, rail height range, tie height range)."""
+    if style == "darkride":
+        return [(5, 7), (9, 11)], (0, 16), (15, 16), (14, 15)
+    return [(3, 5), (11, 13)], (1, 15), (14, 16), (13, 14)
+
+
+RAIL_UV = [0, 0, 16, 8]
+TIE_UV = [0, 8, 16, 16]
+
+
+def box(frm, to, uv, rotation=None, name=None):
+    e = {"from": frm, "to": to,
+         "faces": {f: {"uv": uv, "texture": "#0"} for f in ("north", "east", "south", "west", "up", "down")}}
+    if rotation:
+        e["rotation"] = rotation
+    if name:
+        e["name"] = name
+    return e
+
+
+def decor_straight(style):
+    rails, tie, ry, ty = rail_layout(style)
+    els = []
+    if style == "darkride":
+        els.append(box([0, ty[0], 0], [16, ty[1], 16], TIE_UV, name="floor"))
+    else:
+        for z in (1.5, 7, 12.5):
+            els.append(box([tie[0], ty[0], z], [tie[1], ty[1], z + 2], TIE_UV, name="tie"))
+    for x0, x1 in rails:
+        els.append(box([x0, ry[0], 0], [x1, ry[1], 16], RAIL_UV, name="rail"))
+    return els
+
+
+def decor_curve(style):
+    """Curve from the south edge turning to the east edge (for facing north). Built from pixel runs."""
+    rails, tie, ry, ty = rail_layout(style)
+    radii = [(16 - x1, 16 - x0) for x0, x1 in rails]  # distance from the east edge at the south side
+    els = []
+    if style == "darkride":
+        els.append(box([0, ty[0], 0], [16, ty[1], 16], TIE_UV, name="floor"))
+    for z in range(16):
+        for kind, (r0, r1) in enumerate(radii):
+            run = None
+            for x in range(16):
+                dx, dz = 16 - (x + 0.5), 16 - (z + 0.5)
+                r = math.hypot(dx, dz)
+                inside = r0 <= r <= r1
+                if inside and run is None:
+                    run = x
+                if (not inside or x == 15) and run is not None:
+                    end = x + 1 if inside else x
+                    els.append(box([run, ry[0], z], [end, ry[1], z + 1], RAIL_UV, name="rail"))
+                    run = None
+    if style != "darkride":
+        lo, hi = min(r[0] for r in radii) - 1.5, max(r[1] for r in radii) + 1.5
+        for ang in (22.5, 67.5):
+            # tie along the radius at this angle, approximated with pixel runs
+            for z in range(16):
+                for x in range(16):
+                    dx, dz = 16 - (x + 0.5), 16 - (z + 0.5)
+                    r = math.hypot(dx, dz)
+                    a = math.degrees(math.atan2(dz, dx))
+                    if lo <= r <= hi and abs(a - ang) < 7:
+                        els.append(box([x, ty[0], z], [x + 1, ty[1], z + 1], TIE_UV, name="tie"))
+    return els
+
+
+def decor_slope(style):
+    """Rises toward the north: from the top-south edge of this block to the top of the block to the north + 1 up."""
+    rails, tie, ry, ty = rail_layout(style)
+    length = 16 * math.sqrt(2)
+    rot = {"angle": 45, "axis": "x", "origin": [8, 16, 16]}
+    els = []
+    z0 = 16 - length
+    if style == "darkride":
+        els.append(box([0, ty[0], z0], [16, ty[1], 16], TIE_UV, rot, "floor"))
+    else:
+        for i in range(4):
+            z = z0 + 1 + i * (length - 2) / 4
+            els.append(box([tie[0], ty[0], z], [tie[1], ty[1], z + 2], TIE_UV, rot, "tie"))
+    for x0, x1 in rails:
+        els.append(box([x0, ry[0], z0], [x1, ry[1], 16], RAIL_UV, rot, "rail"))
+    return els
+
+
+# --------------------------------------------------------------------------- main
+
+TRACK_KINDS = ["track", "direction_track", "speed_track", "rotation_track", "stop_track",
+               "station_track", "trigger_track", "lift_track", "gravity_track"]
+HORIZONTAL_Y = {"north": 0, "east": 90, "south": 180, "west": 270}
+
+
+def item_def(name, model):
+    write_json(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": model}})
+
+
+def main():
+    lang = {"itemGroup.darkride": "Darkride Coasters", "item.darkride.ride_wrench": "Ride Wrench"}
+
+    # Invisible path blocks: a model with no shape, only a particle texture (shown while holding the wrench).
+    icons = track_icons()
+    for kind in TRACK_KINDS:
+        save_png(icons[kind], f"textures/block/{kind}.png")
+        write_json(f"models/block/{kind}.json", {"textures": {"particle": f"{NS}:block/{kind}"}})
+        write_json(f"blockstates/{kind}.json", {"multipart": [{"apply": {"model": f"{NS}:block/{kind}"}}]})
+        write_json(f"models/item/{kind}.json", {"parent": "minecraft:item/generated",
+                                                "textures": {"layer0": f"{NS}:block/{kind}"}})
+        item_def(kind, f"{NS}:item/{kind}")
+    names = {"track": "Ride Path", "direction_track": "Direction Block", "speed_track": "Speed Block",
+             "rotation_track": "Rotation Block", "stop_track": "Stop Block", "station_track": "Station Block",
+             "trigger_track": "Scene Trigger Block", "lift_track": "Lift Hill Block", "gravity_track": "Gravity Block"}
+    for k, v in names.items():
+        lang[f"block.darkride.{k}"] = v
+
+    # Speaker
+    side, front = speaker_textures()
+    save_png(side, "textures/block/speaker_side.png")
+    save_png(front, "textures/block/speaker_front.png")
+    write_json("models/block/speaker.json", {"parent": "minecraft:block/cube", "textures": {
+        "particle": f"{NS}:block/speaker_side", "down": f"{NS}:block/speaker_side", "up": f"{NS}:block/speaker_front",
+        "north": f"{NS}:block/speaker_front", "south": f"{NS}:block/speaker_front",
+        "east": f"{NS}:block/speaker_front", "west": f"{NS}:block/speaker_front"}})
+    write_json("blockstates/speaker.json", {"multipart": [{"apply": {"model": f"{NS}:block/speaker"}}]})
+    item_def("speaker", f"{NS}:block/speaker")
+    lang["block.darkride.speaker"] = "Speaker"
+
+    # Moving walkway (animated belt on top)
+    save_png(belt_texture(), "textures/block/walkway_belt.png")
+    with open(os.path.join(A, "textures/block/walkway_belt.png.mcmeta"), "w") as f:
+        json.dump({"animation": {"frametime": 2}}, f, indent=2)
+    esc_top, esc_side = escalator_textures()
+    save_png(esc_side, "textures/block/escalator_side.png")
+    save_png(esc_top, "textures/block/escalator_steps.png")
+    write_json("models/block/moving_walkway.json", {"parent": "minecraft:block/cube", "textures": {
+        "particle": f"{NS}:block/escalator_side", "down": f"{NS}:block/escalator_side", "up": f"{NS}:block/walkway_belt",
+        "north": f"{NS}:block/escalator_side", "south": f"{NS}:block/escalator_side",
+        "east": f"{NS}:block/escalator_side", "west": f"{NS}:block/escalator_side"}})
+    write_json("blockstates/moving_walkway.json", {"variants": {
+        f"facing={d}": {"model": f"{NS}:block/moving_walkway", **({"y": y} if y else {})} for d, y in HORIZONTAL_Y.items()}})
+    item_def("moving_walkway", f"{NS}:block/moving_walkway")
+    lang["block.darkride.moving_walkway"] = "Moving Walkway"
+
+    # Escalator: vanilla stairs model (its high step is on the east side), rotated so the high step faces FACING.
+    write_json("models/block/escalator.json", {"parent": "minecraft:block/stairs", "textures": {
+        "particle": f"{NS}:block/escalator_side", "bottom": f"{NS}:block/escalator_side",
+        "top": f"{NS}:block/escalator_steps", "side": f"{NS}:block/escalator_side"}})
+    esc_y = {"east": 0, "south": 90, "west": 180, "north": 270}
+    write_json("blockstates/escalator.json", {"variants": {
+        f"facing={d}": {"model": f"{NS}:block/escalator", **({"y": y, "uvlock": True} if y else {})} for d, y in esc_y.items()}})
+    item_def("escalator", f"{NS}:block/escalator")
+    lang["block.darkride.escalator"] = "Escalator"
+
+    # Decorative track
+    dtex = decor_textures()
+    builders = {"straight": decor_straight, "curve": decor_curve, "slope": decor_slope}
+    for style, img in dtex.items():
+        save_png(img, f"textures/block/decor/{style}_track.png")
+        for shape, fn in builders.items():
+            name = f"{style}_track_{shape}"
+            write_json(f"models/block/{name}.json", {
+                "textures": {"0": f"{NS}:block/decor/{style}_track", "particle": f"{NS}:block/decor/{style}_track"},
+                "elements": fn(style),
+                "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, -3, 0], "scale": [0.625, 0.625, 0.625]}},
+            })
+            write_json(f"blockstates/{name}.json", {"variants": {
+                f"facing={d}": {"model": f"{NS}:block/{name}", **({"y": y} if y else {})} for d, y in HORIZONTAL_Y.items()}})
+            item_def(name, f"{NS}:block/{name}")
+            lang[f"block.darkride.{name}"] = f"{style.replace('darkride', 'Dark Ride').title()} Track ({shape.title()})"
+
+    # Wrench
+    save_png(wrench_texture(), "textures/item/ride_wrench.png")
+    write_json("models/item/ride_wrench.json", {"parent": "minecraft:item/handheld",
+                                                "textures": {"layer0": f"{NS}:item/ride_wrench"}})
+    item_def("ride_wrench", f"{NS}:item/ride_wrench")
+
+    # Carts
+    bb_dir = os.path.join(ROOT, "blockbench")
+    os.makedirs(bb_dir, exist_ok=True)
+    for name, colors in PALETTES.items():
+        img = palette_texture(colors)
+        save_png(img, f"textures/item/cart/{name}.png")
+        write_json(f"models/item/cart/{name}.json", cart_model(name))
+        item_def(f"cart/{name}", f"{NS}:item/cart/{name}")
+        with open(os.path.join(bb_dir, f"{name}.bbmodel"), "w") as f:
+            json.dump(bbmodel(name, img), f, indent=1)
+
+    write_json("lang/en_us.json", dict(sorted(lang.items())))
+
+    # Mod icon (128x128): a coaster car icon on a dark background
+    icon = Image.new("RGBA", (128, 128), (25, 15, 40, 255))
+    d = ImageDraw.Draw(icon)
+    d.arc([-40, 30, 168, 230], 200, 340, fill=(200, 200, 210, 255), width=6)
+    d.rounded_rectangle([34, 52, 94, 84], 10, fill=(110, 63, 160, 255), outline=(212, 175, 55, 255), width=3)
+    d.ellipse([40, 78, 54, 92], fill=(30, 30, 30, 255))
+    d.ellipse([74, 78, 88, 92], fill=(30, 30, 30, 255))
+    save_png(icon, "icon.png")
+
+
+if __name__ == "__main__":
+    main()

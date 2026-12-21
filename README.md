@@ -1,0 +1,100 @@
+# Darkride Coasters
+
+A Fabric mod for **Minecraft Java 26.4.1** for building roller coasters and Disney-style dark rides.
+You lay out a ride with invisible path blocks, then dress it up with scenery, decorative track and cart models.
+It works alongside Axiom, so you can copy and paste whole track sections.
+
+## Install
+
+1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
+   **darkride-coasters-jar** under *Artifacts*. Unzip it to get `darkride-coasters-0.1.0.jar`.
+2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
+3. Launch the Fabric 26.4.1 profile. Everything is in the **Darkride Coasters** creative tab.
+
+On a server, the server and every player need the mod.
+
+## Build a ride in 2 minutes
+
+1. Grab the **Ride Wrench**. While you hold it, the invisible ride blocks show up as icons.
+2. Place a **Station Block**. Its arrow points the way you were facing: that's where the car leaves.
+3. Place **Ride Path** blocks in a line from the station and back around to it. Corners, diagonals and
+   one-block climbs and drops connect automatically.
+4. Swap some path blocks for control blocks (see below), for example a **Speed Block**.
+5. Put the wrench away and right-click the station with an empty hand to ride.
+   Friends who click the same station during boarding join the same car (set seats with `/darkride set seats 2`).
+
+The ride ends when the car gets back to a station, or reaches the end of the path.
+Riders can't hop off mid-ride (the lap bar is down); `/darkride leave` gets you out.
+
+## Ride blocks
+
+Every ride block is invisible, has no collision and only shows while you hold the wrench.
+**Right-click with the wrench** to cycle the main setting. **Sneak + right-click** to read the settings.
+
+| Block | What it does | Wrench cycles | Command (look at the block) |
+|---|---|---|---|
+| Ride Path | The path itself | - | - |
+| Direction Block | Forces the next step in its arrow's direction, including up and down. Use it at junctions. | Arrow direction | - |
+| Speed Block | Car smoothly speeds up or slows down to this speed. Turns gravity off. | 1 to 24 blocks/sec | `/darkride set speed 6` |
+| Stop Block | Car waits here | 1 to 20 seconds | `/darkride set wait 5` |
+| Rotation Block | Car turns to face a direction while it keeps moving along the track | 0, ±45, ±90, ±135, 180° | `/darkride set rotate 90 2 relative` or `... absolute`, or `/darkride set look <x y z> 2` to keep facing a spot |
+| Scene Trigger Block | Runs commands as the car passes. `@s` is the rider. Separate several with `&&`. | - | `/darkride set command playsound minecraft:entity.ghast.scream master @a ~ ~ ~ && particle minecraft:soul ~ ~2 ~ 1 1 1 0.02 40` |
+| Lift Hill Block | Chain lift: pulls the car at a steady speed (with chain sounds) until the track tips downhill | 1 to 24 blocks/sec | `/darkride set speed 3` |
+| Gravity Block | Coaster physics on: faster downhill, slower uphill | - | - |
+| Station Block | Boarding, start and finish | Cart model | `/darkride set cart darkride:cart/mine_train`, `set wait 5` (boarding time), `set seats 2`, `set soundtrack <sound id>`, `set camera false` |
+
+Use `/darkride setat <x y z> ...` instead of `set` to change a block by its coordinates (handy in command blocks).
+
+**Rotation modes**: `relative` turns the car relative to the direction of travel (90 = face right, 180 = ride backwards).
+`absolute` faces a compass angle (0 south, 90 west, 180 north, -90 east). `look` keeps the car pointed at a block as it rolls past.
+By default the rider's view turns with the car; turn that off per station with `/darkride set camera false`.
+
+### Controlling the car from a trigger block
+
+These act on the car that `@s` is riding, so they work inside trigger commands:
+
+- `/darkride car speed 2`
+- `/darkride car pause 3`
+- `/darkride car face 180 2` (relative) or `/darkride car face 90 1 absolute`
+- `/darkride car look 120 66 340 2`
+
+Other commands: `/darkride info` (settings of the block you're looking at), `/darkride stop` (end every ride), `/darkride leave`.
+
+## Scenery blocks
+
+- **Decorative track**: steel, wooden and dark-ride styles, each with a straight, curve and slope piece.
+  They don't do anything; place them **directly under** the invisible path so the rails sit under the cart.
+- **Moving Walkway**: carries anyone standing on it the way it faces. Sneak to stand still.
+- **Escalator**: stair-shaped walkway. Place a staircase of them facing uphill (or downhill).
+- **Speaker**: plays a sound. Right-click to preview, power it with redstone to play once, or set a loop with the wrench
+  or `/darkride set interval 20`. Choose the sound with `/darkride set sound minecraft:ambient.cave 1.0 1.0` and the
+  range with `/darkride set range 24`. Use it for ambient zones and spooky one-shots.
+
+## Cart models and Blockbench
+
+Three carts ship with the mod: `darkride:cart/shell_pod`, `darkride:cart/mine_train` and `darkride:cart/coaster_car`
+(plus `darkride:cart/none` for an invisible car).
+
+The `blockbench/` folder has a `.bbmodel` project for each one. Open it in Blockbench, reshape and repaint it, then
+**File > Export > Export Block/Item Model** over `src/main/resources/assets/darkride/models/item/cart/<name>.json`
+and save the texture over `src/main/resources/assets/darkride/textures/item/cart/<name>.png`. Push the change and GitHub
+rebuilds the jar.
+
+Any item model works as a cart, including ones from your own resource pack: `/darkride set cart mypack:my_cart`.
+Models face **north** (front toward -Z), and model height 8 is the bottom of the path block.
+
+Custom sounds go in a resource pack as `.ogg` files; then use their ids in speakers, triggers and soundtracks.
+
+## Not yet included
+
+Auto-skinned track that follows the path, multi-car trains, animated doors, turntables, the stretching room, and
+GeckoLib animatronics. Display entities (`/summon item_display`) already work well for props in the meantime.
+
+## For developers
+
+- Java 25. `./gradlew build` makes `build/libs/darkride-coasters-<version>.jar`. `./gradlew runClient` opens a test game.
+- `tools/generate_assets.py` regenerates textures, models, blockstates and the Blockbench files (needs Python + Pillow).
+  It overwrites hand-edited assets, so remove an entry from it before re-running if you've customised that file.
+- Code layout: `block/` blocks, `item/` the wrench, `ride/` the ride engine (`RideCar` moves one car, `RideManager`
+  ticks them, `RideCommands` is `/darkride`). Effects and entity spawning go through vanilla commands (`ride/Cmd.java`)
+  to keep the Minecraft-version-specific code small for future updates.

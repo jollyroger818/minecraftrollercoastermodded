@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "darkride",
+	"version": "${version}",
+	"name": "Darkride Coasters",
+	"description": "Build roller coasters and Disney-style dark rides from invisible path blocks: direction, speed, rotation, stops, lifts, gravity, scene triggers, speakers, moving walkways and escalators.",
+	"authors": ["Justin"],
+	"license": "CC0-1.0",
+	"icon": "assets/darkride/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.jollyroger.darkride.DarkRide"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

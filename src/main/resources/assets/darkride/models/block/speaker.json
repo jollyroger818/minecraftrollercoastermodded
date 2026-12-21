@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "darkride:block/speaker_side",
+    "down": "darkride:block/speaker_side",
+    "up": "darkride:block/speaker_front",
+    "north": "darkride:block/speaker_front",
+    "south": "darkride:block/speaker_front",
+    "east": "darkride:block/speaker_front",
+    "west": "darkride:block/speaker_front"
+  }
+}

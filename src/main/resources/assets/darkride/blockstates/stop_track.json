@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "darkride:block/stop_track"
+      }
+    }
+  ]
+}

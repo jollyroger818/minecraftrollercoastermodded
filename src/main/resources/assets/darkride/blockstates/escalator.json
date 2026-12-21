@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "darkride:block/escalator"
+    },
+    "facing=south": {
+      "model": "darkride:block/escalator",
+      "y": 90,
+      "uvlock": true
+    },
+    "facing=west": {
+      "model": "darkride:block/escalator",
+      "y": 180,
+      "uvlock": true
+    },
+    "facing=north": {
+      "model": "darkride:block/escalator",
+      "y": 270,
+      "uvlock": true
+    }
+  }
+}

@@ -1,0 +1,104 @@
+package com.jollyroger.darkride.block;
+
+import com.jollyroger.darkride.ModBlockEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/**
+ * Settings stored in a ride path block. Every path block has all of them, but each kind
+ * only uses the ones it needs. Saved with the world, and copied along with the block.
+ */
+public class TrackBlockEntity extends BlockEntity {
+	public static final String DEFAULT_CART = "darkride:cart/shell_pod";
+
+	/** Speed / lift blocks: blocks per second. */
+	public double speed = 4.0;
+	/** Stop blocks: seconds to wait. Stations: boarding time before departure. */
+	public double waitSeconds = 3.0;
+	/** Rotation blocks. */
+	public double rotateDegrees = 90.0;
+	public double rotateSeconds = 1.0;
+	/** relative, absolute or look. */
+	public String rotateMode = "relative";
+	public int lookX, lookY, lookZ;
+	/** Trigger blocks: commands, separated by " && ". */
+	public String command = "";
+	/** Stations: the cart model (an item model id) and an optional onboard soundtrack. */
+	public String cartModel = DEFAULT_CART;
+	public String onboardSound = "";
+	public boolean cameraFollow = true;
+	public int seats = 2;
+
+	public TrackBlockEntity(BlockPos pos, BlockState state) {
+		super(ModBlockEntities.TRACK, pos, state);
+		if (state.getBlock() instanceof TrackBlock track && track.kind() == TrackKind.LIFT) {
+			speed = 3.0;
+		}
+	}
+
+	public void changed() {
+		setChanged();
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput out) {
+		super.saveAdditional(out);
+		out.putDouble("speed", speed);
+		out.putDouble("wait", waitSeconds);
+		out.putDouble("rotate_degrees", rotateDegrees);
+		out.putDouble("rotate_seconds", rotateSeconds);
+		out.putString("rotate_mode", rotateMode);
+		out.putInt("look_x", lookX);
+		out.putInt("look_y", lookY);
+		out.putInt("look_z", lookZ);
+		out.putString("command", command);
+		out.putString("cart", cartModel);
+		out.putString("onboard_sound", onboardSound);
+		out.putBoolean("camera_follow", cameraFollow);
+		out.putInt("seats", seats);
+	}
+
+	@Override
+	protected void loadAdditional(ValueInput in) {
+		super.loadAdditional(in);
+		speed = in.getDoubleOr("speed", speed);
+		waitSeconds = in.getDoubleOr("wait", waitSeconds);
+		rotateDegrees = in.getDoubleOr("rotate_degrees", rotateDegrees);
+		rotateSeconds = in.getDoubleOr("rotate_seconds", rotateSeconds);
+		rotateMode = in.getStringOr("rotate_mode", rotateMode);
+		lookX = in.getIntOr("look_x", lookX);
+		lookY = in.getIntOr("look_y", lookY);
+		lookZ = in.getIntOr("look_z", lookZ);
+		command = in.getStringOr("command", command);
+		cartModel = in.getStringOr("cart", cartModel);
+		onboardSound = in.getStringOr("onboard_sound", onboardSound);
+		cameraFollow = in.getBooleanOr("camera_follow", cameraFollow);
+		seats = in.getIntOr("seats", seats);
+	}
+
+	/** A one-line summary shown when you sneak-click with the wrench. */
+	public String describe(TrackKind kind) {
+		return switch (kind) {
+			case TRACK -> "Path block";
+			case DIRECTION -> "Direction block (points " + getBlockState().getValue(FacingTrackBlock.FACING).getName() + ")";
+			case SPEED -> "Speed block: " + fmt(speed) + " blocks/sec";
+			case LIFT -> "Lift block: climbs at " + fmt(speed) + " blocks/sec";
+			case GRAVITY -> "Gravity block: coaster physics on";
+			case STOP -> "Stop block: waits " + fmt(waitSeconds) + "s";
+			case ROTATION -> rotateMode.equals("look")
+					? "Rotation block: look at " + lookX + " " + lookY + " " + lookZ + " over " + fmt(rotateSeconds) + "s"
+					: "Rotation block: " + rotateMode + " " + fmt(rotateDegrees) + "° over " + fmt(rotateSeconds) + "s";
+			case STATION -> "Station: cart " + cartModel + ", " + seats + " seats, boards for " + fmt(waitSeconds) + "s"
+					+ (onboardSound.isEmpty() ? "" : ", soundtrack " + onboardSound)
+					+ (cameraFollow ? "" : ", camera follow off");
+			case TRIGGER -> command.isEmpty() ? "Trigger block: no command yet (/darkride set command ...)" : "Trigger block: " + command;
+		};
+	}
+
+	public static String fmt(double v) {
+		return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(Math.round(v * 100) / 100.0);
+	}
+}

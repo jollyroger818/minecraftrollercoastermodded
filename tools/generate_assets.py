@@ -381,13 +381,14 @@ def coach_parts():
     p.append(("floor", "body", [-15, 13, -23], [15, 14, 23], 7))
     for i, zs in enumerate((-14, 0, 14)):
         p.append((f"bench{i}", "seats", [-13, 14, zs - 4], [13, 16, zs + 3], 8))
-        p.append((f"bench{i}_back", "seats", [-13, 16, zs + 3], [13, 27, zs + 5], 8))
-    p += sym("side", "body", 15, 16.5, 14, 21, -23, 23, 2)
-    p += sym("side_trim", "body", 14.5, 17, 21, 22, -23.5, 23.5, 4)
-    p.append(("front_rail", "body", [-16, 14, -24], [16, 21, -23], 2))
-    p.append(("back_rail", "body", [-16, 14, 23], [16, 21, 24], 2))
+        p.append((f"bench{i}_back", "seats", [-13, 16, zs + 3], [13, 22, zs + 5], 8))
+    # low sides so riders can see out
+    p += sym("side", "body", 15, 16.5, 14, 17, -23, 23, 2)
+    p += sym("side_trim", "body", 14.5, 17, 17, 18, -23.5, 23.5, 4)
+    p.append(("front_rail", "body", [-16, 14, -24], [16, 17, -23], 2))
+    p.append(("back_rail", "body", [-16, 14, 23], [16, 17, 24], 2))
     for zc in (-22, 22):
-        p += sym(f"post{zc}", "canopy", 14, 16, 22, 44, zc - 1, zc + 1, 4)
+        p += sym(f"post{zc}", "canopy", 14, 16, 18, 44, zc - 1, zc + 1, 4)
     p.append(("roof_trim", "canopy", [-18.5, 42.5, -26.5], [18.5, 44, 26.5], 2))
     p.append(("roof", "canopy", [-18, 44, -26], [18, 46, 26], 6))
     p.append(("coupler", "body", [-2, 9, -30], [2, 11, -24], 0))
@@ -628,6 +629,95 @@ def maint_model():
     els.append(b([1.5, 13, 11], [14.5, 18, 11.5], 3))           # bed front
     return {"textures": {"0": f"{NS}:item/maintenance_cart", "particle": f"{NS}:item/maintenance_cart"},
             "elements": els, "display": GUI_DISPLAY}
+
+
+# ---- Double-decker bus: an original old-fashioned open-platform double-decker. Drawn in real pixels (x right,
+# y up from the ground, z from the middle, front at -z) and shown at 3x size, so model units are a third of that.
+BUS_PALETTE = ["#1f4d2b", "#163a20", "#efe6cc", "#e8c21a", "#151515", "#a9c7d6", "#6a6e75", "#3a3d44",
+               "#ffe680", "#c0c4ca", "#7a4a2a", "#5a3a1e", "#ffffff", "#222222", "#d4af37", "#b22222"]
+BUS_SCALE = 3
+BUS_GROUND = -12  # model y of the ground
+
+
+def bus_parts():
+    p = []
+    G, DG, CREAM, YEL, BLK, GLASS, GREY, DARK, LAMP, SILVER, SEAT, FLOOR, WHITE, BOARD, GOLD, RED = range(16)
+    W = 23  # half width
+    # wheels: black tyres with big yellow hubs
+    for i, zc in enumerate((-44, 40)):
+        p += sym(f"tyre{i}", "wheels", 17, 22, 0, 16, zc - 8, zc + 8, BLK)
+        p += sym(f"hub{i}", "wheels", 22, 23.5, 3, 13, zc - 5, zc + 5, YEL)
+    p.append(("chassis", "body", [-20, 4, -62], [20, 8, 62], DARK))
+    p.append(("floor", "body", [-21, 8, -63], [21, 9, 63], FLOOR))
+    # lower deck: green panels, window band with pillars
+    p += sym("lower_panel", "body", 21, W, 8, 22, -64, 54, G)
+    p += sym("skirt", "body", 21, W + 0.5, 6, 9, -64, 64, DG)
+    for z in range(-64, 55, 16):
+        p += sym(f"lower_pillar{z}", "body", 21, W, 22, 42, z, z + 2, G)
+    p += sym("lower_sill", "body", 21, W + 0.3, 21, 22.5, -64, 54, CREAM)
+    # open rear platform with a pole
+    p.append(("platform_pole", "body", [-21, 9, 61], [-19.5, 42, 62.5], SILVER))
+    # between the decks: cream band
+    p += sym("band", "body", 21, W + 0.3, 42, 48, -64, 64, CREAM)
+    p.append(("band_front", "body", [-W, 42, -64.3], [W, 48, -62], CREAM))
+    p.append(("band_back", "body", [-W, 42, 62], [W, 48, 64.3], CREAM))
+    p.append(("upper_floor", "body", [-21, 46, -62], [21, 48, 62], FLOOR))
+    # upper deck
+    p += sym("upper_panel", "body", 21, W, 48, 56, -64, 64, G)
+    for z in list(range(-64, 63, 16)) + [62]:
+        p += sym(f"upper_pillar{z}", "body", 21, W, 56, 74, z, z + 2, G)
+    p += sym("upper_sill", "body", 21, W + 0.3, 55, 56.5, -64, 64, CREAM)
+    p.append(("upper_front_panel", "body", [-W, 48, -64], [W, 56, -62], G))
+    p += sym("upper_front_post", "body", 19, W, 56, 74, -64, -62, G)
+    p.append(("upper_front_mid", "body", [-1, 56, -64], [1, 74, -62], G))
+    p.append(("upper_back_panel", "body", [-W, 48, 62], [W, 56, 64], G))
+    p += sym("upper_back_post", "body", 15, W, 56, 74, 62, 64, G)
+    p.append(("roof", "body", [-W, 74, -64], [W, 78, 64], G))
+    p.append(("roof_top", "body", [-20, 78, -60], [20, 80, 60], DG))
+    p.append(("destination", "body", [-14, 49, -64.6], [14, 55, -64], BOARD))
+    p.append(("destination_text", "body", [-11, 51, -64.8], [11, 53, -64.6], GOLD))
+    # front: half cab on the right, bonnet and radiator in the middle
+    p.append(("front_lower", "body", [-W, 8, -64], [W, 22, -62], G))
+    p.append(("radiator", "body", [-8, 8, -66], [8, 24, -64], SILVER))
+    p.append(("bonnet", "body", [-10, 22, -66], [10, 26, -54], G))
+    p += sym("headlamp", "body", 15, 20, 12, 17, -65.5, -64, LAMP)
+    p.append(("bumper", "body", [-W, 5, -66], [W, 8, -64], BLK))
+    p.append(("windscreen_frame_r", "body", [21, 22, -64], [W, 42, -62], G))
+    p.append(("windscreen_frame_l", "body", [-W, 22, -64], [-21, 42, -62], G))
+    p.append(("windscreen_mid", "body", [-1, 22, -64], [1, 42, -62], G))
+    p.append(("steering_wheel", "cab", [10, 24, -56], [18, 30, -55], BLK))
+    # seats: pairs of benches on both decks, staircase at the back
+    for deck, fy in (("lower", 9), ("upper", 48)):
+        rows = (-48, -24, 0) if deck == "lower" else (-48, -22, 4, 30)
+        for zr in rows:
+            p += sym(f"{deck}_seat{zr}", "seats", 3, 19, fy, fy + 6, zr - 4, zr + 4, SEAT)
+            p += sym(f"{deck}_back{zr}", "seats", 3, 19, fy + 6, fy + 14, zr + 4, zr + 6, SEAT)
+    p.append(("driver_seat", "seats", [8, 9, -50], [19, 15, -42], SEAT))
+    for i in range(5):
+        y = 9 + i * 7.5
+        p.append((f"stair{i}", "stairs", [5, y, 54 - i * 6], [19, y + 2, 60 - i * 6], DARK))
+    # rear lights
+    p += sym("tail_lamp", "body", 18, 21, 14, 18, 62, 64.4, RED)
+    return p
+
+
+def bus_model():
+    els = []
+    for pname, group, frm, to, color in bus_parts():
+        cv = lambda v, i: (BUS_GROUND + v / BUS_SCALE) if i == 1 else 8 + v / BUS_SCALE
+        e = {"name": pname, "from": [cv(frm[i], i) for i in range(3)], "to": [cv(to[i], i) for i in range(3)],
+             "faces": faces_for(color)}
+        els.append(e)
+    display = {
+        "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.32, 0.32, 0.32]},
+        "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.15, 0.15, 0.15]},
+        "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.3, 0.3, 0.3]},
+        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.15, 0.15, 0.15]},
+        "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 0, 0], "scale": [0.15, 0.15, 0.15]},
+        "head": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.3, 0.3, 0.3]},
+    }
+    return {"textures": {"0": f"{NS}:item/double_decker_bus", "particle": f"{NS}:item/double_decker_bus"},
+            "elements": els, "display": display}
 
 
 GUI_DISPLAY = {
@@ -950,6 +1040,10 @@ def main():
     lang["item.darkride.cart.steam_train"] = "Steam Train"
 
     # Maintenance cart
+    save_png(palette_texture(BUS_PALETTE), "textures/item/double_decker_bus.png")
+    write_json("models/item/double_decker_bus.json", bus_model())
+    item_def("double_decker_bus", f"{NS}:item/double_decker_bus")
+    lang["item.darkride.double_decker_bus"] = "Double-Decker Bus"
     save_png(maint_texture(), "textures/item/maintenance_cart.png")
     write_json("models/item/maintenance_cart.json", maint_model())
     item_def("maintenance_cart", f"{NS}:item/maintenance_cart")

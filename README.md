@@ -7,7 +7,7 @@ It works alongside Axiom, so you can copy and paste whole track sections.
 ## Install
 
 1. Open the repository's **Actions** tab, click the newest green **Build mod** run, and download
-   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.9.1.jar`.
+   **dreamineer-department-jar** under *Artifacts*. Unzip it to get `dreamineer-department-0.9.2.jar`.
 2. Put that jar and **Fabric API** (for 26.4.1) in your `.minecraft/mods` folder.
 3. Launch the Fabric 26.4.1 profile. Everything is in the **Dreamineer Department** creative tab.
    The first item there is the **Dreamineer Chest**: place it and open it to get one of every item in the mod
@@ -141,7 +141,7 @@ Other commands: `/dreamineer reset [x y z]`, `/dreamineer info` (settings of the
   Axiom) and removes them when you break it.
 - **Steam Train**: set a station's cart to `darkride:cart/steam_train` (wrench-click the station or use the
   Control Panel). An original old-time steam locomotive runs at the front and pulls an open passenger coach
-  about 7.5 blocks behind it, following the same track round corners. Riders sit in the coach. The train stops with
+  about 7.5 blocks behind it, following the same track round corners. Riders sit in the coach, which has low sides so you can see out. The train stops with
   the **coach** at the station (the locomotive waits further up the track), so riders board from the station
   block, and it unloads at exits and stations once the coach gets there. Leave about 8 blocks of track after a
   station for the locomotive. Both are sized to the
@@ -161,6 +161,17 @@ Place the **Dreamineer Team Maintenance Cart** item on the ground to park a litt
 - **Sneak + right-click** opens the 27-slot cargo bed.
 - **Sneak + punch** an empty cart picks it back up as an item, cargo included.
 - It's saved with the world, cargo included.
+
+## Double-decker bus
+
+Place the **Double-Decker Bus** item on the ground to park an old-fashioned open-platform double-decker: dark
+green with a cream band and yellow wheels. It's about 2.9 blocks wide, 8 long and 5 tall.
+
+- Right-click it to get on. The first person on takes the driver's seat (front right): **W/S** drive and reverse,
+  **A/D** steer, **Jump** rings the conductor's bell ("ding ding"), **Sneak** gets off.
+- Everyone else gets a seat: 6 downstairs and 8 upstairs.
+- It climbs one-block steps, but it's tall: it needs 5 blocks of headroom and room to swing round.
+- **Sneak + punch** an empty bus to pick it back up as an item.
 
 ## Cart models and Blockbench
 

@@ -27,6 +27,7 @@ public class DarkRide implements ModInitializer {
 		RideManager.initialize();
 		RideCommands.initialize();
 		com.jollyroger.darkride.vehicle.MaintenanceCart.initialize();
+		com.jollyroger.darkride.vehicle.DoubleDeckerBus.initialize();
 		LOGGER.info("Dreamineer Department loaded");
 	}
 

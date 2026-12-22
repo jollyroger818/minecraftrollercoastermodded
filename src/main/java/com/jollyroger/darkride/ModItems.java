@@ -16,6 +16,8 @@ public final class ModItems {
 	public static final Item RIDE_WRENCH = register("ride_wrench");
 	public static final Item MAINTENANCE_CART = registerItem("maintenance_cart",
 			p -> new com.jollyroger.darkride.item.MaintenanceCartItem(p.stacksTo(1)));
+	public static final Item DOUBLE_DECKER_BUS = registerItem("double_decker_bus",
+			p -> new com.jollyroger.darkride.item.DoubleDeckerBusItem(p.stacksTo(1)));
 
 	private ModItems() {
 	}
@@ -38,6 +40,7 @@ public final class ModItems {
 					output.accept(DreamineerChest.create());
 					output.accept(RIDE_WRENCH);
 					output.accept(MAINTENANCE_CART);
+					output.accept(DOUBLE_DECKER_BUS);
 					for (Block block : ModBlocks.ALL) {
 						output.accept(block);
 					}

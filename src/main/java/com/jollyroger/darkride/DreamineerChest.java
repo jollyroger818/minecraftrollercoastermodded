@@ -50,6 +50,7 @@ public final class DreamineerChest {
 			carts.add(ItemStackTemplate.fromNonEmptyStack(cart));
 		}
 		carts.add(new ItemStackTemplate(ModItems.MAINTENANCE_CART));
+		carts.add(new ItemStackTemplate(ModItems.DOUBLE_DECKER_BUS));
 		items.add(bundle(Items.DYED_BUNDLE.pick(net.minecraft.world.item.DyeColor.PURPLE), "Cart Models", carts));
 
 		ItemStack chest = new ItemStack(Items.CHEST);

@@ -116,7 +116,77 @@ public class RideCar {
 		this.lastStep = leaveDirection.getUnitVec3i();
 		RideManager.LIVE_TAGS.add(tag);
 		spawnEntities(settings.cartModel);
+		if (lead != null && !finished) {
+			pullForward();
+		}
 		RideManager.setGates(level, this.station, true);
+	}
+
+	/** Set while the car moves without setting off any blocks (a train pulling up so its coach is at the station). */
+	private boolean quiet;
+	/** Train: the station or exit the locomotive passed; it's handled once the coach gets there. */
+	private BlockPos pendingBlock;
+	private BlockState pendingState;
+	private double overrunLeft;
+
+	/** Train: move the locomotive ahead along the track so the riders' coach sits at the station. */
+	private void pullForward() {
+		BlockPos first = chooseNext(station, lastStep);
+		if (first == null) {
+			return;
+		}
+		setNext(first);
+		t = 0;
+		quiet = true;
+		double left = leadGap;
+		while (left > 1e-6 && !finished) {
+			double step = Math.min(0.25, left);
+			advance(step);
+			moveEntities();
+			left -= step;
+		}
+		quiet = false;
+		trail.clear();
+		moveEntities();
+		applyRotation();
+	}
+
+	/** Moves the car `dist` blocks along the path, arriving at blocks as it passes them. */
+	private void advance(double dist) {
+		int guard = 0;
+		while (dist > 1e-9 && !finished && !looping && guard++ < 64) {
+			double len = segmentLength();
+			double remain = (1 - t) * len;
+			if (dist < remain) {
+				t += dist / len;
+				dist = 0;
+			} else {
+				dist -= remain;
+				t = 1;
+				arrive();
+			}
+		}
+	}
+
+	/** Train: the coach has reached the station or exit the locomotive passed earlier. */
+	private void completePending() {
+		BlockPos here = pendingBlock;
+		BlockState st = pendingState;
+		pendingBlock = null;
+		pendingState = null;
+		if (!(st.getBlock() instanceof TrackBlock track) || !(level.getBlockEntity(here) instanceof TrackBlockEntity be)) {
+			return;
+		}
+		unloadRiders();
+		if (track.kind() == TrackKind.EXIT) {
+			if (!be.returnCar) {
+				end();
+			}
+			return;
+		}
+		if (!be.unload) {
+			parkAt(here, st, be);
+		}
 	}
 
 	private net.minecraft.core.Vec3i lastStep;
@@ -153,7 +223,7 @@ public class RideCar {
 	private float modelScale = 1f;
 	private double seatLift;
 	private double modelDrop = 0.5;
-	private float coachYaw;
+	private float coachYaw = Float.NaN;
 
 	private void spawnEntities(String cartModel) {
 		modelScale = CartModels.scale(cartModel);
@@ -312,7 +382,9 @@ public class RideCar {
 				// All aboard: steam whistle.
 				Cmd.run(level, null, lead.position(), "playsound minecraft:item.goat_horn.sound.1 neutral @a ~ ~ ~ 2 1.5");
 			}
-			BlockPos first = chooseNext(station, lastStep);
+			// a train is already pulled forward and on its way; anything else starts from the station
+			boolean underway = !from.equals(to);
+			BlockPos first = underway ? to : chooseNext(from, lastStep);
 			if (first == null) {
 				for (ServerPlayer p : riders) {
 					p.sendOverlayMessage(Component.literal("No ride path leads out of this station."));
@@ -320,8 +392,10 @@ public class RideCar {
 				end();
 				return;
 			}
-			setNext(first);
-			t = 0;
+			if (!underway) {
+				setNext(first);
+				t = 0;
+			}
 			speed = 0;
 		}
 
@@ -343,7 +417,15 @@ public class RideCar {
 		}
 
 		updateSpeed();
+		if (pendingBlock != null) {
+			// train pulling into a station: ease to a stop with the coach at the platform
+			speed = Math.min(speed, Math.max(0.6, overrunLeft * 1.2));
+		}
 		double dist = speed / 20.0;
+		if (pendingBlock != null) {
+			dist = Math.min(dist, overrunLeft);
+			overrunLeft -= dist;
+		}
 		int guard = 0;
 		while (dist > 1e-9 && !finished && !boarding && !looping && waitTicks == 0 && guard++ < 64) {
 			double len = segmentLength();
@@ -356,6 +438,9 @@ public class RideCar {
 				t = 1;
 				arrive();
 			}
+		}
+		if (pendingBlock != null && overrunLeft <= 1e-6 && !finished) {
+			completePending();
 		}
 		if (finished) {
 			return;
@@ -425,6 +510,9 @@ public class RideCar {
 
 	/** The car reached the center of block `to`. Apply that block, then pick the next one. */
 	private void arrive() {
+		if (to.equals(from) && (quiet || pendingBlock != null)) {
+			return; // ran out of track while pulling forward: stay put
+		}
 		BlockPos here = to;
 		lastStep = new net.minecraft.core.Vec3i(here.getX() - from.getX(), here.getY() - from.getY(), here.getZ() - from.getZ());
 		recent.addFirst(from);
@@ -449,7 +537,17 @@ public class RideCar {
 		}
 		net.minecraft.core.Vec3i preferred = lastStep;
 		Direction forced = null;
-		if (state.getBlock() instanceof TrackBlock track && level.getBlockEntity(here) instanceof TrackBlockEntity be) {
+		if (!quiet && pendingBlock == null && lead != null && state.getBlock() instanceof TrackBlock tb
+				&& (tb.kind() == TrackKind.EXIT || tb.kind() == TrackKind.STATION && stepsTaken > 1)) {
+			// Train: the locomotive is at the station; carry on until the coach is there, then stop / unload.
+			pendingBlock = here.immutable();
+			pendingState = state;
+			overrunLeft = leadGap;
+			if (tb.kind() == TrackKind.STATION) {
+				forced = state.getValue(FacingTrackBlock.FACING);
+			}
+		} else if (!quiet && pendingBlock == null && state.getBlock() instanceof TrackBlock track
+				&& level.getBlockEntity(here) instanceof TrackBlockEntity be) {
 			TrackKind kind = track.kind();
 			switch (kind) {
 				case SPEED -> setTargetSpeed(be.speed);
@@ -522,6 +620,11 @@ public class RideCar {
 			next = chooseNext(here, preferred);
 		}
 		if (next == null) {
+			if (quiet || pendingBlock != null) {
+				to = here; // pulling forward and the track ends: stop here
+				t = 0;
+				return;
+			}
 			// End of the line.
 			end();
 			return;
@@ -979,7 +1082,7 @@ public class RideCar {
 	}
 
 	private void applyRotation() {
-		float bodyYaw = lead != null ? coachYaw : yaw;
+		float bodyYaw = lead != null && !Float.isNaN(coachYaw) ? coachYaw : yaw;
 		if (vehicle != null) {
 			vehicle.setYRot(bodyYaw);
 			vehicle.setXRot(Math.clamp(pitch, -89f, 89f));
@@ -1083,9 +1186,11 @@ public class RideCar {
 	private void parkAt(BlockPos here, BlockState state, TrackBlockEntity settings) {
 		station = here.immutable();
 		applyStation(settings);
-		from = station;
-		to = station;
-		t = 0;
+		if (lead == null) {
+			from = station;
+			to = station;
+			t = 0;
+		}
 		speed = 0;
 		gravity = false;
 		onLift = false;
@@ -1098,7 +1203,7 @@ public class RideCar {
 		idleTicks = 0;
 		waitTicks = 0;
 		boarding = true;
-		if (state.hasProperty(FacingTrackBlock.FACING)) {
+		if (lead == null && state.hasProperty(FacingTrackBlock.FACING)) {
 			lastStep = state.getValue(FacingTrackBlock.FACING).getUnitVec3i();
 			yaw = state.getValue(FacingTrackBlock.FACING).toYRot();
 		}

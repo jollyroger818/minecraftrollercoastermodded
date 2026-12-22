@@ -23,7 +23,7 @@ public final class CartModels {
 
 	/** Blocks between the lead model and the riders' car. */
 	public static double leadGap(String cart) {
-		return 4.0 * TRAIN_SIZE;
+		return 7.5;
 	}
 
 	/**
